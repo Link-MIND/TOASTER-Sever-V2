@@ -1,24 +1,26 @@
+plugins {
+    id 'java-test-fixtures'   // 컨트롤러 슬라이스 테스트 지원(ControllerTest, AuthRequests, Fixtures, MutableClock)을 bootstrap 테스트와 공유
+}
+
 dependencies {
-    implementation project(":toaster-common")
-    annotationProcessor project(":toaster-common")
-    implementation(project(":toaster-domain"))
+    api project(':toaster-domain')
 
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    implementation 'org.springframework.boot:spring-boot-starter-web'
+    api 'org.springframework.boot:spring-boot-starter-webmvc'
+    api 'org.springframework.boot:spring-boot-starter-validation'
+    api 'org.springframework.boot:spring-boot-starter-data-jpa'
+    api 'org.springframework.boot:spring-boot-starter-security'
+    api 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    api 'org.springframework.boot:spring-boot-starter-restclient'
+    api 'org.springframework.modulith:spring-modulith-starter-core'
+    api 'org.springframework.modulith:spring-modulith-events-api'
+    implementation 'org.jsoup:jsoup:1.23.2'
+    // FCM HTTP v1 의 OAuth 토큰 (서비스 계정). 2026-09-30 릴리스
+    implementation 'com.google.auth:google-auth-library-oauth2-http:1.54.0'
 
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
+    testFixturesApi 'org.springframework.boot:spring-boot-starter-test'
+    testFixturesApi 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testFixturesApi 'org.springframework.security:spring-security-test'
 
-    // JSoup
-    implementation 'org.jsoup:jsoup:1.15.3'
-
-    //QueryDSL
-    implementation 'com.querydsl:querydsl-jpa:5.0.0:jakarta'
-    annotationProcessor "com.querydsl:querydsl-apt:${dependencyManagement.importedProperties['querydsl.version']}:jakarta"
-    annotationProcessor "jakarta.annotation:jakarta.annotation-api"
-    annotationProcessor "jakarta.persistence:jakarta.persistence-api"
-
-    //Test
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-
-    runtimeOnly 'com.mysql:mysql-connector-j'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.security:spring-security-test'
 }

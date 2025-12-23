@@ -1,46 +1,85 @@
 spring:
-  config:
-    import: optional:application-secret.properties
-
+  application:
+    name: toaster
+  threads:
+    virtual:
+      enabled: true
   datasource:
-    url: jdbc:mysql://${DB_ENDPOINT_URL}:3306/${DB_NAME}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/toaster}
+    username: ${DB_USERNAME:toaster}
+    password: ${DB_PASSWORD:toaster}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  flyway:
+    # 공통 마이그레이션 + DB 전용 파일(부분 인덱스 등). {vendor} 는 postgresql / h2
+    locations: classpath:db/migration,classpath:db/vendor/{vendor}
   jpa:
-    show-sql: true
+    open-in-view: false
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: none   # 스키마는 Flyway 가 소유한다
     properties:
       hibernate:
-        format_sql: true
-        show_sql: false
-        dialect: org.hibernate.dialect.MySQLDialect
+        jdbc:
+          time_zone: UTC
+  config:
+    import: optional:application-local.yml
 
-  batch:
-    jdbc:
-      initialize-schema: always
-    job:
-      enabled: false
+server:
+  # nginx 등 내부 프록시(10/8, 172.16/12, 192.168/16, 127/8)가 붙인 X-Forwarded-For 만 믿는다 → access.log 의 clientIp
+  forward-headers-strategy: native
 
-springdoc:
-  api-docs:
-    path: /v3/api-docs
-  swagger-ui:
-    path: /swagger-ui.html
-    display-request-duration: true
-    operations-sorter: method
+logging:
+  pattern:
+    # 콘솔 줄마다 [요청ID 사용자ID] (파일은 JSON 이라 필드로 들어간다)
+    correlation: "[%X{requestId:-} %X{userId:-}] "
 
-static-image:
-  root: ${IMAGE_ROOT}
-  profile: users/basic-profile.png
-  url: users/basic-thumbnail.png
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
 
-
-jwt:
-  secret: ${JWT_SECRET}
-  kakao_client_id: ${JWT_KAKAO_CLIENT_ID}
-  KAKAO_URL: ${JWT_KAKAO_URL}
-  KAKAO_WITHDRAW: ${JWT_KAKAO_WITHDRAW}
-  KAKAO_AK: ${JWT_KAKAO_AK}
+toaster:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-ttl: 30m
+    refresh-token-ttl: 30d
+  social:
+    apple:
+      # iOS/macOS 번들 ID + 웹용 Services ID 를 콤마로
+      client-ids: ${APPLE_CLIENT_IDS:com.app.toaster}
+    kakao:
+      rest-api-key: ${KAKAO_REST_API_KEY:}
+      client-secret: ${KAKAO_CLIENT_SECRET:}
+      redirect-uris: ${KAKAO_REDIRECT_URIS:http://localhost:3000/auth/kakao/callback}
+      # 탈퇴 시 카카오 "연결 끊기" (콘솔 > 앱 키 > Admin 키). 비우면 끊지 않는다
+      admin-key: ${KAKAO_ADMIN_KEY:}
+      # 카카오 앱 ID. 있으면 로그인 토큰이 이 앱에서 발급됐는지 확인한다
+      app-id: ${KAKAO_APP_ID:}
+  web:
+    allowed-origins: ${WEB_ALLOWED_ORIGINS:http://localhost:3000}
+    secure-cookie: ${WEB_SECURE_COOKIE:true}
+  share:
+    invite-base-url: ${INVITE_BASE_URL:https://toaster.app/i/}
+    alerts:
+      # 탈 토스트 알림 작업 (24시간 안에 탐 / 탔음). 밤 21~8시(한국 시간)에는 쉬고 아침에 몰아서 보낸다
+      enabled: ${SHARE_ALERTS_ENABLED:true}
+      interval: PT5M
+  retention:
+    # 매일 새벽(한국 시간) 쓸모없어진 데이터 정리: 만료 세션, 30일 지난 리워드 티켓·탈 토스트 알림 기록
+    enabled: ${RETENTION_ENABLED:true}
+    cron: "0 30 4 * * *"
+  push:
+    fcm:
+      # 비우면 푸시를 보내지 않고 로그만 남긴다
+      project-id: ${FCM_PROJECT_ID:}
+      credentials-json: ${FCM_CREDENTIALS_JSON:}   # 서비스 계정 키 JSON 의 Base64
+  # 업데이트할 수 없는 구 Android 앱 호환 (legacy 모듈)
+  legacy:
+    # 구 Android 서버(infra-test)의 jwt.secret. 있으면 구 앱이 들고 있던 토큰을 재로그인 없이 v2 토큰으로 바꿔 준다
+    android-jwt-secret: ${LEGACY_ANDROID_JWT_SECRET:}
+    notice:
+      # 구 앱 홈의 "이주의 추천 사이트"·"이주의 링크" 카드. link-url 이 있어야 뜬다
+      title: ${LEGACY_NOTICE_TITLE:토스터가 웹으로 이사했어요}
+      image-url: ${LEGACY_NOTICE_IMAGE_URL:}
+      link-url: ${LEGACY_NOTICE_LINK_URL:}

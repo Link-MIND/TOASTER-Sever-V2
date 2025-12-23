@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["REPLACE_TEAM_ID.com.app.toaster", "REPLACE_TEAM_ID.com.app.toaster.mac"],
+        "components": [{ "/": "/i/*", "comment": "공용 컬렉션 초대 링크는 앱이 있으면 앱에서 연다" }]
+      }
+    ]
+  }
+}

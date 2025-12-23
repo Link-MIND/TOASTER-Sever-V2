@@ -1,0 +1,79 @@
+# 단일 서버(EC2/Lightsail 등)에서 앱 + Postgres 를 함께 띄운다.
+#   docker compose up -d                       # 운영
+#   docker compose run --rm backup             # 백업 (cron 에 등록)
+# docker 가 모으는 콘솔 로그(json-file)는 기본으로 끝없이 쌓인다 → 컨테이너마다 10MB × 5개까지만
+x-docker-logs: &docker-logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: toaster
+      POSTGRES_USER: toaster
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    # 작은 인스턴스(1~2GB RAM) 기준 튜닝
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=30", "-c", "timezone=UTC"]
+    volumes:
+      - pgdata:/var/lib/postgresql   # postgres 18 이미지부터 마운트 경로가 /var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"        # 외부에 열지 않는다. 접속은 SSH 터널로
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toaster -d toaster"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 512m
+    logging: *docker-logs
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/toaster
+      DB_USERNAME: toaster
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-com.app.toaster}
+      WEB_ALLOWED_ORIGINS: ${WEB_ALLOWED_ORIGINS:?WEB_ALLOWED_ORIGINS is required}
+      INVITE_BASE_URL: ${INVITE_BASE_URL:?INVITE_BASE_URL is required}
+      KAKAO_REST_API_KEY: ${KAKAO_REST_API_KEY:-}
+      KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
+      KAKAO_REDIRECT_URIS: ${KAKAO_REDIRECT_URIS:-}
+      KAKAO_ADMIN_KEY: ${KAKAO_ADMIN_KEY:-}
+      KAKAO_APP_ID: ${KAKAO_APP_ID:-}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_CREDENTIALS_JSON: ${FCM_CREDENTIALS_JSON:-}
+      LEGACY_ANDROID_JWT_SECRET: ${LEGACY_ANDROID_JWT_SECRET:-}
+      LEGACY_NOTICE_TITLE: ${LEGACY_NOTICE_TITLE:-}
+      LEGACY_NOTICE_IMAGE_URL: ${LEGACY_NOTICE_IMAGE_URL:-}
+      LEGACY_NOTICE_LINK_URL: ${LEGACY_NOTICE_LINK_URL:-}
+    ports:
+      - "8080:8080"
+    volumes:
+      - applogs:/app/logs            # service.log, access.log (컨테이너를 다시 만들어도 남는다)
+    mem_limit: 768m
+    logging: *docker-logs
+
+  backup:
+    image: postgres:18-alpine
+    profiles: ["ops"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["sh", "-c", "pg_dump -h db -U toaster -Fc toaster > /backups/toaster-$$(date +%Y%m%d-%H%M).dump && find /backups -name '*.dump' -mtime +14 -delete"]
+
+volumes:
+  pgdata:
+  applogs:

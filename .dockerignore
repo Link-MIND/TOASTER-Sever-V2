@@ -1,0 +1,12 @@
+.gradle
+**/build
+backups
+logs
+.idea
+*.iml
+.env
+.env.*
+web
+migration
+**/legacy.yml
+local

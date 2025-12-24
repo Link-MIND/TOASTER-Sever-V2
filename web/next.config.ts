@@ -7,6 +7,8 @@ const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // 운영 docker 이미지(web/Dockerfile)용: 실행에 필요한 파일만 .next/standalone 에 모은다. next dev 에는 영향 없음
+  output: "standalone",
   poweredByHeader: false,
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];

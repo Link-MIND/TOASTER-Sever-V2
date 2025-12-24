@@ -10,7 +10,7 @@
 ## 실행
 
 ```bash
-cp .env.example .env              # 값 채우기 (.env 는 커밋하지 않는다)
+# .env 에 docker-compose.yml 이 쓰는 값(DB_PASSWORD, JWT_SECRET …)을 채운다 (커밋하지 않는다)
 docker compose up -d --build      # Postgres + 앱
 ./gradlew --no-build-cache --rerun-tasks clean test
 ```

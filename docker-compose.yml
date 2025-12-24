@@ -1,6 +1,8 @@
 # 단일 서버(EC2/Lightsail 등)에서 앱 + Postgres 를 함께 띄운다.
 #   docker compose up -d                       # 운영
 #   docker compose run --rm backup             # 백업 (cron 에 등록)
+# 메모리는 .env 로 서버 크기에 맞춘다 (기본값 = 2GB 서버). 1GB(t2.micro 등)는 APP_MEM_LIMIT·APP_JAVA_OPTS·DB_MEM_LIMIT 등을 줄이고 스왑을 둔다.
+# 작은 서버에서는 이미지를 빌드하지 말고 다른 곳에서 만든 이미지를 docker load 한 뒤 `docker compose up -d --no-build`.
 # docker 가 모으는 콘솔 로그(json-file)는 기본으로 끝없이 쌓인다 → 컨테이너마다 10MB × 5개까지만
 x-docker-logs: &docker-logs
   driver: json-file
@@ -16,8 +18,7 @@ services:
       POSTGRES_DB: toaster
       POSTGRES_USER: toaster
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
-    # 작은 인스턴스(1~2GB RAM) 기준 튜닝
-    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=30", "-c", "timezone=UTC"]
+    command: ["postgres", "-c", "shared_buffers=${DB_SHARED_BUFFERS:-128MB}", "-c", "max_connections=30", "-c", "timezone=UTC"]
     volumes:
       - pgdata:/var/lib/postgresql   # postgres 18 이미지부터 마운트 경로가 /var/lib/postgresql
     ports:
@@ -27,11 +28,12 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    mem_limit: 512m
+    mem_limit: ${DB_MEM_LIMIT:-512m}
     logging: *docker-logs
 
   app:
     build: .
+    image: ${APP_IMAGE:-toaster-app:latest}
     restart: unless-stopped
     depends_on:
       db:
@@ -40,6 +42,11 @@ services:
       DB_URL: jdbc:postgresql://db:5432/toaster
       DB_USERNAME: toaster
       DB_PASSWORD: ${DB_PASSWORD}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      # 비우면 컨테이너 메모리의 75% 를 힙으로 (Dockerfile). 작은 서버는 -Xmx 등을 직접
+      JAVA_TOOL_OPTIONS: ${APP_JAVA_OPTS:-}
+      # glibc 가 스레드마다 메모리 영역(arena)을 만들어 RSS 가 불어나는 것을 막는다 (작은 서버에서 수십~100MB 차이)
+      MALLOC_ARENA_MAX: ${APP_MALLOC_ARENA_MAX:-2}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-com.app.toaster}
       WEB_ALLOWED_ORIGINS: ${WEB_ALLOWED_ORIGINS:?WEB_ALLOWED_ORIGINS is required}
@@ -55,11 +62,35 @@ services:
       LEGACY_NOTICE_TITLE: ${LEGACY_NOTICE_TITLE:-}
       LEGACY_NOTICE_IMAGE_URL: ${LEGACY_NOTICE_IMAGE_URL:-}
       LEGACY_NOTICE_LINK_URL: ${LEGACY_NOTICE_LINK_URL:-}
+      LEGACY_HOME_IMAGE_BASE_URL: ${LEGACY_HOME_IMAGE_BASE_URL:-}
+      LEGACY_DEFAULT_THUMBNAIL_URL: ${LEGACY_DEFAULT_THUMBNAIL_URL:-}
+      LEGACY_DEFAULT_PROFILE_URL: ${LEGACY_DEFAULT_PROFILE_URL:-}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"        # 외부에는 nginx(https) 로만. 앱 포트를 직접 열지 않는다
     volumes:
       - applogs:/app/logs            # service.log, access.log (컨테이너를 다시 만들어도 남는다)
-    mem_limit: 768m
+    mem_limit: ${APP_MEM_LIMIT:-768m}
+    logging: *docker-logs
+
+  # 웹(Next.js). nginx 가 /api/** 와 구 앱 경로는 app 으로, 나머지는 여기로 보낸다 (같은 도메인)
+  web:
+    build:
+      context: ./web
+      args:                          # 화면에 박히는 값이라 빌드 때 넣는다. 바꾸면 이미지를 다시 만든다
+        SITE_URL: ${WEB_SITE_URL:-http://localhost:3000}
+        NEXT_PUBLIC_KAKAO_REST_API_KEY: ${KAKAO_REST_API_KEY:-}
+        NEXT_PUBLIC_KAKAO_JS_KEY: ${WEB_KAKAO_JS_KEY:-}
+        NEXT_PUBLIC_APPLE_SERVICES_ID: ${WEB_APPLE_SERVICES_ID:-}
+        NEXT_PUBLIC_APP_STORE_URL: ${WEB_APP_STORE_URL:-}
+    image: ${WEB_IMAGE:-toaster-web:latest}
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: http://app:8080    # 초대 페이지(/i/{token})의 OG 태그를 서버에서 만들 때
+      SITE_URL: ${WEB_SITE_URL:-http://localhost:3000}
+      NODE_OPTIONS: ${WEB_NODE_OPTIONS:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"   # nginx-toaster.conf 의 toaster_web 과 같게
+    mem_limit: ${WEB_MEM_LIMIT:-256m}
     logging: *docker-logs
 
   backup:

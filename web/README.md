@@ -5,7 +5,7 @@ Toaster 웹 클라이언트 (Next.js 16 · React 19 · TanStack Query). 서버�
 ## 실행
 
 ```bash
-cp .env.example .env.local   # 값 채우기
+# .env.local 에 API_ORIGIN, NEXT_PUBLIC_KAKAO_* 등을 채운다 (커밋하지 않는다)
 npm install
 npm run dev                  # http://localhost:3000 (Spring 서버는 API_ORIGIN 에서 실행 중이어야 함)
 npm test                     # lib 단위 테스트 (node --test)

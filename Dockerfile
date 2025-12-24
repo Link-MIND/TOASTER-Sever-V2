@@ -1,4 +1,5 @@
-FROM eclipse-temurin:25-jdk AS build
+# 빌드 단계는 빌드하는 기계의 아키텍처로 (jar 는 아키텍처와 무관). Mac(arm64)에서 amd64 서버용 이미지를 만들 때 Gradle 을 에뮬레이션으로 돌리지 않는다
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle

@@ -18,7 +18,7 @@
             <fileNamePattern>${LOG_DIR}/service.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
             <maxFileSize>100MB</maxFileSize>
             <maxHistory>30</maxHistory>
-            <totalSizeCap>3GB</totalSizeCap>
+            <totalSizeCap>500MB</totalSizeCap>
             <!-- 앱이 오래 꺼져 있다 켜져도 30일 지난 파일을 바로 지운다 (평소엔 하루가 바뀔 때 지움) -->
             <cleanHistoryOnStart>true</cleanHistoryOnStart>
         </rollingPolicy>
@@ -34,7 +34,7 @@
             <fileNamePattern>${LOG_DIR}/access.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
             <maxFileSize>100MB</maxFileSize>
             <maxHistory>30</maxHistory>
-            <totalSizeCap>3GB</totalSizeCap>
+            <totalSizeCap>500MB</totalSizeCap>
             <!-- 앱이 오래 꺼져 있다 켜져도 30일 지난 파일을 바로 지운다 (평소엔 하루가 바뀔 때 지움) -->
             <cleanHistoryOnStart>true</cleanHistoryOnStart>
         </rollingPolicy>

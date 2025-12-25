@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ConfirmDialog, Dialog, PromptDialog } from "@/components/Dialog";
 import { useNotice } from "@/components/Notice";
 import { openLink, type ReadingTarget } from "@/components/Reader";
+import { Thumb } from "@/components/Thumb";
 import { api } from "@/lib/api";
 import { hostOf, relativeTime } from "@/lib/time";
 import type { Collection, Link } from "@/lib/types";
@@ -36,10 +37,9 @@ export function LinkCard(props: {
 
   return (
     <article className="card link-card">
-      <div className="thumb" style={image ? { backgroundImage: `url("${image}")` } : undefined} onClick={open}>
-        {!image && "🍞"}
+      <Thumb image={image} onClick={open}>
         {link.read && <span className="thumb-read">열람</span>}
-      </div>
+      </Thumb>
       <div className="link-body">
         <div className="link-title" onClick={open} title={link.url}>{link.title}</div>
         <div className="link-meta">

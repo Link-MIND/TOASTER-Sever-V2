@@ -1,3 +1,4 @@
+import { Logo } from "@/components/Logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -14,7 +15,7 @@ export default function MovedPage() {
   return (
     <main className="center-page">
       <div className="card hero moved">
-        <div className="big">🍞</div>
+        <div className="big"><Logo size={64} /></div>
         <h1>토스터가 웹으로 이사했어요</h1>
         <p className="muted" style={{ margin: 0 }}>
           Android 앱은 더 이상 업데이트되지 않아요. 저장한 링크와 클립은 그대로 옮겨져 있어서,

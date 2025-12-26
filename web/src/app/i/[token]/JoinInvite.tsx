@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
  * 로그인하고 돌아오면(?join=1) 다시 누르지 않아도 바로 참여한다. 이미 로그인한 사람은 "참여하기" 를 한 번 누른다.
  */
 export function JoinInvite({ token }: { token: string }) {
-  const { status } = useAuth();
+  const { status, startAsGuest } = useAuth();
   const router = useRouter();
   const autoJoin = useSearchParams().get("join") === "1";
   const [busy, setBusy] = useState(false);
@@ -50,6 +50,12 @@ export function JoinInvite({ token }: { token: string }) {
       <>
         <SocialLoginButtons returnTo={`/i/${encodeURIComponent(token)}?join=1`} action="시작하고 참여하기" />
         <p className="faint" style={{ margin: 0 }}>토스터가 처음이면 로그인과 함께 가입되고 바로 참여해요.</p>
+        <button className="btn btn-ghost" disabled={busy} onClick={() => {
+          // 게스트가 되면 status 가 authenticated 로 바뀌고, 위 effect 가 바로 참여시킨다 (startedAnonymous)
+          setBusy(true);
+          startAsGuest().catch((e) => { setError(errorMessage(e)); setBusy(false); });
+        }}>로그인 없이 참여하기</button>
+        {error && <p style={{ color: "var(--danger)", margin: 0 }}>{error}</p>}
       </>
     );
   }

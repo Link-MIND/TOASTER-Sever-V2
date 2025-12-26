@@ -6,9 +6,27 @@ export const APPLE_SERVICES_ID = process.env.NEXT_PUBLIC_APPLE_SERVICES_ID ?? ""
 
 const STATE_KEY = "toaster.oauthState";
 const RETURN_KEY = "toaster.returnTo";
+const INTENT_KEY = "toaster.kakaoIntent";
+
+/** 카카오에서 돌아왔을 때 할 일: 로그인, 또는 지금 계정(게스트)에 연결 */
+export type KakaoIntent = "sign-in" | "link";
 
 export function kakaoRedirectUri(): string {
   return `${window.location.origin}/auth/kakao/callback`;
+}
+
+/**
+ * 카카오계정과 함께 로그아웃: 브라우저의 카카오 로그인까지 끊고 /login 으로 돌아온다.
+ * (토스터만 로그아웃하면 다음 "카카오로 시작하기" 가 묻지 않고 같은 카카오 계정으로 들어간다 — 공용 PC 에서 위험)
+ * 돌아올 주소는 카카오 콘솔 [앱] > [플랫폼 키] > [REST API 키] 의 로그아웃 리다이렉트 URI 에 등록돼 있어야 한다.
+ */
+export function kakaoLogoutUrl(): string | null {
+  if (!KAKAO_REST_API_KEY) return null;
+  const params = new URLSearchParams({
+    client_id: KAKAO_REST_API_KEY,
+    logout_redirect_uri: `${window.location.origin}/login`,
+  });
+  return `https://kauth.kakao.com/oauth/logout?${params}`;
 }
 
 /** 로그인 후 돌아갈 곳 (예: 초대 페이지). 같은 사이트 경로만 허용한다. */
@@ -24,10 +42,11 @@ export function consumeReturnTo(): string {
   return path && path.startsWith("/") && !path.startsWith("//") ? path : "/links";
 }
 
-/** 카카오 인가 페이지로 이동. 돌아오면 /auth/kakao/callback 이 code 를 서버에 넘긴다. */
-export function startKakaoLogin() {
+/** 카카오 인가 페이지로 이동. 돌아오면 /auth/kakao/callback 이 code 를 서버에 넘긴다 (intent 에 따라 로그인 또는 연결). */
+export function startKakaoLogin(intent: KakaoIntent = "sign-in") {
   const state = crypto.randomUUID();
   sessionStorage.setItem(STATE_KEY, state);
+  sessionStorage.setItem(INTENT_KEY, intent);
   const params = new URLSearchParams({
     client_id: KAKAO_REST_API_KEY,
     redirect_uri: kakaoRedirectUri(),
@@ -35,6 +54,13 @@ export function startKakaoLogin() {
     state,
   });
   window.location.assign(`https://kauth.kakao.com/oauth/authorize?${params}`);
+}
+
+/** 콜백에서 한 번만 읽는다 */
+export function consumeKakaoIntent(): KakaoIntent {
+  const intent = sessionStorage.getItem(INTENT_KEY);
+  sessionStorage.removeItem(INTENT_KEY);
+  return intent === "link" ? "link" : "sign-in";
 }
 
 /** CSRF: 우리가 시작한 로그인에서 돌아온 것인지 확인 */

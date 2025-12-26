@@ -2,6 +2,7 @@ package com.app.toaster.identity.adapter.out.persistence;
 
 import com.app.toaster.identity.application.port.out.UserPort;
 import com.app.toaster.identity.domain.User;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -34,5 +35,10 @@ class UserPersistenceAdapter implements UserPort {
     @Override
     public void deleteById(long userId) {
         repository.deleteById(userId);
+    }
+
+    @Override
+    public List<Long> findUnreachableGuestIds(Instant createdBefore, int limit) {
+        return repository.findUnreachableGuestIds(createdBefore, limit);
     }
 }

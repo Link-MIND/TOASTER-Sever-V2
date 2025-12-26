@@ -29,6 +29,8 @@ class SecurityConfig {
             "/api/v1/auth/reissue",
             "/api/v1/auth/web/sign-in",
             "/api/v1/auth/web/reissue",
+            "/api/v1/auth/guest",          // 로그인 없이 시작하기 (IP 당 시간 제한)
+            "/api/v1/auth/web/guest",
             "/api/v1/rewards/admob/ssv",   // AdMob 서버가 부른다. 서명으로 확인
             "/actuator/health"
     };

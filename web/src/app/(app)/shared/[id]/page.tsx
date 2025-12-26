@@ -10,6 +10,7 @@ import { useNotice } from "@/components/Notice";
 import { Reader, type ReadingTarget } from "@/components/Reader";
 import { SharedItemCard } from "@/components/SharedItemCard";
 import { api, ApiError } from "@/lib/api";
+import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 import { keys, useSharedCollection, useSharedItems } from "@/lib/queries";
 
@@ -25,7 +26,7 @@ function useNow(intervalMs: number) {
 
 export default function SharedCollectionPage() {
   const id = Number(useParams<{ id: string }>().id);
-  const { me } = useAuth();
+  const { me, isGuest } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
   const notice = useNotice();
@@ -69,7 +70,7 @@ export default function SharedCollectionPage() {
             <button className={`tab${!burnt ? " on" : ""}`} onClick={() => setBurnt(false)}>🍞 토스트</button>
             <button className={`tab${burnt ? " on" : ""}`} onClick={() => setBurnt(true)}>🔥 탄 토스트</button>
           </div>
-          {!burnt && canAdd && <AddItemForm collectionId={id} onSaved={refresh} />}
+          {!burnt && canAdd && (isGuest ? <GuestNotice what="링크를 올리려면" /> : <AddItemForm collectionId={id} onSaved={refresh} />)}
           {burnt && (
             <p className="faint" style={{ marginTop: 0 }}>
               올라온 지 7일 동안 아무도 읽지 않은 토스트예요. 누군가 읽거나 다시 올리면 되살아나요.
@@ -96,7 +97,7 @@ export default function SharedCollectionPage() {
           )}
         </div>
         <div className="stack">
-          {isOwner && <InvitePanel detail={d} onChanged={refresh} />}
+          {isOwner && (isGuest ? <GuestNotice what="친구를 초대하려면" /> : <InvitePanel detail={d} onChanged={refresh} />)}
           <MembersPanel detail={d} myId={me.userId} onChanged={refresh} />
         </div>
       </div>
@@ -151,5 +152,15 @@ function AddItemForm({ collectionId, onSaved }: { collectionId: number; onSaved(
              inputMode="url" aria-label="공용 컬렉션에 올릴 링크" />
       <button className="btn btn-primary" disabled={busy || !url.trim()}>올리기</button>
     </form>
+  );
+}
+
+/** 게스트는 공용 컬렉션에 참여·읽기만 된다 (서버가 SOCIAL_ACCOUNT_REQUIRED 로 막는다) */
+function GuestNotice({ what }: { what: string }) {
+  return (
+    <div className="card" style={{ padding: "12px 14px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
+      <span style={{ flex: 1, minWidth: 180 }}>{what} 카카오나 Apple 계정을 연결해 주세요. 게스트는 읽기만 할 수 있어요.</span>
+      <Link className="btn btn-sm btn-primary" href="/me">계정 연결하기</Link>
+    </div>
   );
 }

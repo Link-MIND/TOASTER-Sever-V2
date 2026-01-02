@@ -14,11 +14,13 @@ class CreateInviteService implements CreateInviteUseCase {
 
     private final MemberAccess memberAccess;
     private final InvitePort invitePort;
+    private final SpreadGuard spreadGuard;
     private final Clock clock;
 
-    CreateInviteService(MemberAccess memberAccess, InvitePort invitePort, Clock clock) {
+    CreateInviteService(MemberAccess memberAccess, InvitePort invitePort, SpreadGuard spreadGuard, Clock clock) {
         this.memberAccess = memberAccess;
         this.invitePort = invitePort;
+        this.spreadGuard = spreadGuard;
         this.clock = clock;
     }
 
@@ -26,6 +28,7 @@ class CreateInviteService implements CreateInviteUseCase {
     @Transactional
     public Invite create(long userId, long collectionId, MemberRole role) {
         memberAccess.requireOwner(userId, collectionId);
+        spreadGuard.requireSocialAccount(userId);   // 게스트가 방장을 넘겨받은 경우
         Instant now = Instant.now(clock);
         Invite issued = Invite.issue(collectionId, role, userId, now);
         invitePort.findActiveByCollection(collectionId).stream()

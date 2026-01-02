@@ -4,6 +4,7 @@ import com.app.toaster.share.application.port.in.LeaveAllSharedCollectionsUseCas
 import com.app.toaster.share.application.port.out.MemberPort;
 import com.app.toaster.share.application.port.out.SharedCollectionPort;
 import com.app.toaster.share.application.port.out.SharedItemPort;
+import com.app.toaster.share.application.port.out.SharedItemReportPort;
 import com.app.toaster.share.domain.Member;
 import java.time.Clock;
 import java.time.Instant;
@@ -18,14 +19,17 @@ class LeaveAllSharedCollectionsService implements LeaveAllSharedCollectionsUseCa
     private final MemberPort memberPort;
     private final SharedItemPort itemPort;
     private final MembershipLeaver leaver;
+    private final SharedItemReportPort reportPort;
     private final Clock clock;
 
     LeaveAllSharedCollectionsService(SharedCollectionPort collectionPort, MemberPort memberPort,
-                                     SharedItemPort itemPort, MembershipLeaver leaver, Clock clock) {
+                                     SharedItemPort itemPort, MembershipLeaver leaver, SharedItemReportPort reportPort,
+                                     Clock clock) {
         this.collectionPort = collectionPort;
         this.memberPort = memberPort;
         this.itemPort = itemPort;
         this.leaver = leaver;
+        this.reportPort = reportPort;
         this.clock = clock;
     }
 
@@ -40,5 +44,6 @@ class LeaveAllSharedCollectionsService implements LeaveAllSharedCollectionsUseCa
             collectionPort.findAllActiveByIds(collectionIds).forEach(c -> leaver.leave(c, userId, now));
         }
         itemPort.forgetUser(userId, now);
+        reportPort.deleteAllByReporter(userId);   // 탈퇴한 사람의 신고 (숨겨진 아이템은 그대로 숨김)
     }
 }

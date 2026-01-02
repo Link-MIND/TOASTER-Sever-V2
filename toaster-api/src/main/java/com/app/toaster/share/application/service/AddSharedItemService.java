@@ -21,14 +21,16 @@ class AddSharedItemService implements AddSharedItemUseCase {
     private final SharedItemPort itemPort;
     private final ItemPreviewPort previewPort;
     private final SharedItemViewAssembler assembler;
+    private final SpreadGuard spreadGuard;
     private final Clock clock;
 
     AddSharedItemService(MemberAccess memberAccess, SharedItemPort itemPort, ItemPreviewPort previewPort,
-                         SharedItemViewAssembler assembler, Clock clock) {
+                         SharedItemViewAssembler assembler, SpreadGuard spreadGuard, Clock clock) {
         this.memberAccess = memberAccess;
         this.itemPort = itemPort;
         this.previewPort = previewPort;
         this.assembler = assembler;
+        this.spreadGuard = spreadGuard;
         this.clock = clock;
     }
 
@@ -36,7 +38,8 @@ class AddSharedItemService implements AddSharedItemUseCase {
     @Transactional
     public SharedItemView add(long userId, long collectionId, String rawUrl, String title) {
         memberAccess.requireEditor(userId, collectionId);
-        LinkUrl url = new LinkUrl(rawUrl);
+        LinkUrl url = new LinkUrl(rawUrl);   // 잘못된 주소는 횟수에 넣지 않는다
+        spreadGuard.acquireItemAdd(userId);
         Instant now = Instant.now(clock);
         SharedItem item = itemPort.findActiveByUrlHash(collectionId, url.hash())
                 .map(existing -> {

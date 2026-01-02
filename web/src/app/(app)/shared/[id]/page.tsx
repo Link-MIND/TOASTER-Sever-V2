@@ -85,7 +85,7 @@ export default function SharedCollectionPage() {
           )}
           <div className="list">
             {list.map((item) => (
-              <SharedItemCard key={item.id} collectionId={id} item={item} now={now}
+              <SharedItemCard key={item.id} collectionId={id} item={item} now={now} myId={me.userId}
                 canDelete={isOwner || item.addedBy?.userId === me.userId}
                 onChanged={refresh} onRead={setReading} />
             ))}

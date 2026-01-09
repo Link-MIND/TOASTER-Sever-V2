@@ -53,6 +53,8 @@ public class AccessLogFilter extends OncePerRequestFilter {
             throw e;
         } finally {
             try {
+                // 접근 로그는 userId 를 필드로 직접 싣는다. MDC 에도 있으면 JSON 에 같은 이름이 두 번 나와 그 줄이 버려진다
+                MDC.remove(MDC_USER_ID);
                 if (!request.getRequestURI().startsWith("/actuator/")) {
                     log(request, failed ? 500 : response.getStatus(), (System.nanoTime() - started) / 1_000_000);
                 }

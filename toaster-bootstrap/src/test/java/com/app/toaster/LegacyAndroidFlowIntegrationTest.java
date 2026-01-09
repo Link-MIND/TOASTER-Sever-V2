@@ -100,13 +100,22 @@ class LegacyAndroidFlowIntegrationTest extends IntegrationTestSupport {
         String first = legacy(signIn, null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(JsonPath.<Boolean>read(first, "$.data.isRegistered")).isFalse();
         assertThat(JsonPath.<String>read(first, "$.data.fcmToken")).isEqualTo("fcm-xyz");
-        assertThat(JsonPath.<String>read(first, "$.data.profile")).isEmpty();
+        // 프로필이 없으면 S3 대신 웹의 기본 이미지 (구 앱은 "" 면 빈칸으로 그린다)
+        assertThat(JsonPath.<String>read(first, "$.data.profile")).isEqualTo("https://toaster.test/basic-profile.png");
 
         String second = legacy(post("/auth").header("Authorization", "kakao-legacy-3")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"socialType\":\"KAKAO\",\"fcmToken\":\"fcm-xyz\"}"), null)
                 .andReturn().getResponse().getContentAsString();
         assertThat(JsonPath.<Boolean>read(second, "$.data.isRegistered")).isTrue();
         assertThat(JsonPath.<Integer>read(second, "$.data.userId")).isEqualTo(JsonPath.<Integer>read(first, "$.data.userId"));
+
+        // 구 iOS 공유 확장: 로그인 때 받은 v2 access token 을 token 헤더로 확인한다
+        String accessToken = JsonPath.read(second, "$.data.accessToken");
+        String health = legacy(post("/auth/token/health").header("token", accessToken), null)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<Boolean>read(health, "$.data.tokenHealth")).isTrue();
+        legacy(post("/auth/token/health").header("token", "not-a-token"), null).andExpect(status().isUnauthorized());
+        legacy(post("/auth/token/health"), null).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -135,6 +144,11 @@ class LegacyAndroidFlowIntegrationTest extends IntegrationTestSupport {
         String detail = body(get("/category/" + dev).param("filter", "UNREAD"), token);
         assertThat(JsonPath.<Integer>read(detail, "$.data.allToastNum")).isEqualTo(1);
         assertThat(JsonPath.<String>read(detail, "$.data.toastListDto[0].categoryTitle")).isEqualTo("개발");
+        // 미리보기가 아직 없으면 기본 썸네일
+        assertThat(JsonPath.<String>read(detail, "$.data.toastListDto[0].thumbnailUrl"))
+                .isEqualTo("https://toaster.test/basic-thumbnail.png");
+        assertThat(JsonPath.<String>read(body(get("/user/my-page"), token), "$.data.profile"))
+                .isEqualTo("https://toaster.test/basic-profile.png");
         String main = body(get("/user/main"), token);
         assertThat(JsonPath.<List<Object>>read(main, "$.data.mainCategoryListDto")).hasSize(3);
         assertThat(JsonPath.<String>read(main, "$.data.mainCategoryListDto[0].categoryTitle")).isEqualTo("개발");
@@ -144,11 +158,15 @@ class LegacyAndroidFlowIntegrationTest extends IntegrationTestSupport {
         assertThat(JsonPath.<List<String>>read(found, "$.data.toasts[*].linkUrl")).containsExactly("https://ddd.example.com");
         assertThat(JsonPath.<Integer>read(body(get("/main/search").param("query", "없는말"), token), "$.code")).isEqualTo(204);
 
-        // 웹 이전 안내는 홈의 "이주의 추천 사이트"·"이주의 링크" 카드로. 문구가 앱에 박힌 설문 팝업은 쓰지 않는다
-        assertThat(JsonPath.<List<String>>read(body(get("/sites"), token), "$.data[*].siteUrl"))
-                .containsExactly("https://toaster.test/moved");
-        assertThat(JsonPath.<List<String>>read(body(get("/toast/week"), token), "$.data[*].linkTitle"))
-                .containsExactly("토스터가 웹으로 이사했어요");
+        // 홈 카드는 DB(legacy_home_*)에 넣어 둔 내용 (이미지는 웹 public/legacy/). 문구가 앱에 박힌 설문 팝업은 쓰지 않는다
+        homeCards();
+        String sites = body(get("/sites"), token);
+        assertThat(JsonPath.<List<String>>read(sites, "$.data[*].siteTitle")).containsExactly("사이트 1", "사이트 2");
+        assertThat(JsonPath.<List<String>>read(sites, "$.data[*].siteImg")).allMatch(url -> url.startsWith("https://toaster.test/legacy/"));
+        // 구 Android 앱(OkHttp)에는 웹 이전 안내 + 이번 주 링크 3개
+        String week = body(get("/toast/week"), token);
+        assertThat(JsonPath.<List<String>>read(week, "$.data[*].linkTitle")).hasSize(4).first().isEqualTo("토스터가 웹으로 이사했어요");
+        assertThat(JsonPath.<List<String>>read(week, "$.data[1:].linkImg")).allMatch(url -> url.startsWith("https://toaster.test/legacy/"));
         assertThat(JsonPath.<List<Object>>read(body(get("/api/v2/popup"), token), "$.data.popupList")).isEmpty();
     }
 
@@ -165,6 +183,20 @@ class LegacyAndroidFlowIntegrationTest extends IntegrationTestSupport {
     // ---------- helpers ----------
 
     /** 이관으로 들어온 Android 사용자: v2 사용자 + legacy_user_map(ANDROID, legacyId) */
+    /** 운영에서는 운영자가 DB 에 직접 넣는다 (내용은 저장소에 없다) */
+    private void homeCards() {
+        jdbc.sql("DELETE FROM legacy_home_sites").update();
+        jdbc.sql("DELETE FROM legacy_home_links").update();
+        for (long id = 1; id <= 2; id++) {
+            jdbc.sql("INSERT INTO legacy_home_sites (id, title, sub, image, url) VALUES (?, ?, 'IT', ?, ?)")
+                    .params(id, "사이트 " + id, "s" + id + ".png", "https://example.com/s" + id).update();
+        }
+        for (long id = 1; id <= 4; id++) {
+            jdbc.sql("INSERT INTO legacy_home_links (id, title, image, url) VALUES (?, ?, ?, ?)")
+                    .params(id, "링크 " + id, id + ".png", "https://example.com/" + id).update();
+        }
+    }
+
     private long migratedAndroidUser(String subject, long legacyId) throws Exception {
         String token = access(signIn(subject, "ios", "IOS"));
         long userId = ((Number) JsonPath.read(perform(get("/api/v1/users/me"), token, null), "$.userId")).longValue();

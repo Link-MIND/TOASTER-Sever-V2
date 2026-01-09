@@ -79,7 +79,14 @@ toaster:
     # 구 Android 서버(infra-test)의 jwt.secret. 있으면 구 앱이 들고 있던 토큰을 재로그인 없이 v2 토큰으로 바꿔 준다
     android-jwt-secret: ${LEGACY_ANDROID_JWT_SECRET:}
     notice:
-      # 구 앱 홈의 "이주의 추천 사이트"·"이주의 링크" 카드. link-url 이 있어야 뜬다
+      # 구 Android 앱 홈 "이주의 링크" 맨 앞의 웹 이전 안내 카드 (iOS 앱에는 안 띄움). link-url 이 있어야 뜬다
       title: ${LEGACY_NOTICE_TITLE:토스터가 웹으로 이사했어요}
       image-url: ${LEGACY_NOTICE_IMAGE_URL:}
       link-url: ${LEGACY_NOTICE_LINK_URL:}
+    # 홈 카드(추천 사이트·이주의 링크) 이미지가 있는 웹 주소 (웹 public/legacy/). 예: https://toasting.site/legacy/
+    home-image-base-url: ${LEGACY_HOME_IMAGE_BASE_URL:}
+    default-images:
+      # 썸네일·프로필이 없을 때 구 앱에 줄 기본 이미지 (웹 public/ 에 있음, 예: https://<웹>/basic-thumbnail.png).
+      # 비우면 썸네일 null·프로필 "" → 구 앱에 빈칸으로 보인다
+      thumbnail-url: ${LEGACY_DEFAULT_THUMBNAIL_URL:}
+      profile-url: ${LEGACY_DEFAULT_PROFILE_URL:}

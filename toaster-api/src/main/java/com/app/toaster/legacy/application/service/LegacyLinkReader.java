@@ -31,12 +31,14 @@ class LegacyLinkReader {
     private final GetLinksUseCase getLinksUseCase;
     private final SearchLinksUseCase searchLinksUseCase;
     private final GetCollectionsUseCase getCollectionsUseCase;
+    private final LegacyProperties.DefaultImages defaultImages;
 
     LegacyLinkReader(GetLinksUseCase getLinksUseCase, SearchLinksUseCase searchLinksUseCase,
-                     GetCollectionsUseCase getCollectionsUseCase) {
+                     GetCollectionsUseCase getCollectionsUseCase, LegacyProperties properties) {
         this.getLinksUseCase = getLinksUseCase;
         this.searchLinksUseCase = searchLinksUseCase;
         this.getCollectionsUseCase = getCollectionsUseCase;
+        this.defaultImages = properties.defaultImages();
     }
 
     List<LinkView> all(long userId, Boolean read, CollectionFilter collection) {
@@ -74,7 +76,7 @@ class LegacyLinkReader {
         return views.stream().map(view -> toToast(view, collections)).toList();
     }
 
-    private static LegacyToast toToast(LinkView view, Map<Long, Collection> collections) {
+    private LegacyToast toToast(LinkView view, Map<Long, Collection> collections) {
         String categoryTitle = view.link().collectionIds().stream()
                 .map(collections::get)
                 .filter(Objects::nonNull)
@@ -87,6 +89,6 @@ class LegacyLinkReader {
                 view.link().url().value(),
                 view.link().isRead(),
                 categoryTitle,
-                view.preview() == null ? null : view.preview().imageUrl());
+                defaultImages.thumbnailOr(view.preview() == null ? null : view.preview().imageUrl()));
     }
 }

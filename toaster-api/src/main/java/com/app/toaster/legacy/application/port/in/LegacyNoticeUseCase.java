@@ -5,18 +5,24 @@ import java.util.List;
 /**
  * 구 앱 홈의 "이주의 추천 사이트"(/sites), "이주의 링크"(/toast/week), 팝업(/api/v2/popup).
  *
- * <p>구 앱 사용자에게 웹(PWA)으로 옮기라고 알리는 창구는 추천 사이트·이주의 링크 카드다: 제목·이미지·링크를 서버가 정하고,
- * 누르면 구 앱 안 웹뷰로 링크를 연다. 팝업은 쓰지 않는다. 팝업의 제목·버튼 문구("1분 설문조사 참여하고 스타벅스 기프티콘 받기",
+ * <p>추천 사이트·이주의 링크는 레거시처럼 DB 에 넣어 둔 내용을 보여준다 ({@code LegacyHomeCardPort}, V9). 비어 있으면 카드 없이.
+ * 구 Android 사용자에게 웹(PWA)으로 옮기라고 알리는 창구는 이주의 링크 맨 앞 카드다: 누르면 구 앱 안 웹뷰로 연다. 팝업은 쓰지 않는다. 팝업의 제목·버튼 문구("1분 설문조사 참여하고 스타벅스 기프티콘 받기",
  * "참여하기")가 앱에 박혀 있어서 이전 안내를 띄우면 사용자를 속이게 된다.
  */
 public interface LegacyNoticeUseCase {
 
     /**
-     * 설정(toaster.legacy.notice)이 비어 있으면 빈 목록.
+     * DB 의 추천 사이트 전부 (id 순).
      */
     List<RecommendSite> recommendSites();
 
-    List<WeekLink> weekLinks();
+    /**
+     * DB 의 링크 중 이번 주(한국 시간 월요일 시작) 3개 (id 순으로 돌아가며). 모두에게 같고 매주 다음 3개로 넘어간다.
+     *
+     * @param iosApp 구 iOS 앱이면 웹 이전 안내를 넣지 않는다 (iOS 는 앱 업데이트로 옮긴다). 구 Android 앱이면
+     *               설정(toaster.legacy.notice)이 있을 때 안내 카드를 맨 앞에 넣는다
+     */
+    List<WeekLink> weekLinks(boolean iosApp);
 
     /**
      * 항상 비어 있다 (위 이유).

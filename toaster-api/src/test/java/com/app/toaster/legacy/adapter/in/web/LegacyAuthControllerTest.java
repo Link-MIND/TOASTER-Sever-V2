@@ -11,7 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.app.toaster.legacy.application.port.in.LegacyAuthUseCase;
+import com.app.toaster.common.error.BusinessException;
+import com.app.toaster.common.error.CommonErrorCode;
 import com.app.toaster.legacy.application.port.in.LegacyAuthUseCase.SignIn;
+import com.app.toaster.legacy.application.port.in.LegacyAuthUseCase.TokenHealth;
 import com.app.toaster.legacy.application.port.in.LegacyAuthUseCase.Tokens;
 import com.app.toaster.support.ControllerTest;
 import org.junit.jupiter.api.Test;
@@ -58,6 +61,27 @@ class LegacyAuthControllerTest {
                 .andExpect(content().json("""
                         {"code":200,"message":"토큰 재발급 성공","data":{"accessToken":"new-access","refreshToken":"new-refresh"}}
                         """, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void tokenHealthReadsTokenHeaderWithoutAuthentication() throws Exception {
+        given(legacyAuthUseCase.checkTokenHealth("v2-access")).willReturn(new TokenHealth(true));
+
+        // 구 iOS 공유 확장은 accessToken 이 아니라 token 헤더에 담는다
+        mvc.perform(post("/auth/token/health").header("token", "v2-access"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"code":200,"message":"토큰 헬스체크 성공","data":{"tokenHealth":true}}
+                        """, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void tokenHealthIsUnauthorizedWhenTokenIsNotUsable() throws Exception {
+        given(legacyAuthUseCase.checkTokenHealth("expired"))
+                .willThrow(new BusinessException(CommonErrorCode.UNAUTHORIZED));
+
+        mvc.perform(post("/auth/token/health").header("token", "expired"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

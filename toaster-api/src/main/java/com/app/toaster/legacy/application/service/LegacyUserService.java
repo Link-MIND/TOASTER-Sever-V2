@@ -25,13 +25,16 @@ class LegacyUserService implements LegacyUserUseCase {
     private final GetLinkCountsUseCase getLinkCountsUseCase;
     private final GetWeeklyLinkStatsUseCase getWeeklyLinkStatsUseCase;
     private final GetCollectionsUseCase getCollectionsUseCase;
+    private final LegacyProperties.DefaultImages defaultImages;
 
     LegacyUserService(GetMyProfileUseCase getMyProfileUseCase, GetLinkCountsUseCase getLinkCountsUseCase,
-                      GetWeeklyLinkStatsUseCase getWeeklyLinkStatsUseCase, GetCollectionsUseCase getCollectionsUseCase) {
+                      GetWeeklyLinkStatsUseCase getWeeklyLinkStatsUseCase, GetCollectionsUseCase getCollectionsUseCase,
+                      LegacyProperties properties) {
         this.getMyProfileUseCase = getMyProfileUseCase;
         this.getLinkCountsUseCase = getLinkCountsUseCase;
         this.getWeeklyLinkStatsUseCase = getWeeklyLinkStatsUseCase;
         this.getCollectionsUseCase = getCollectionsUseCase;
+        this.defaultImages = properties.defaultImages();
     }
 
     @Override
@@ -58,7 +61,7 @@ class LegacyUserService implements LegacyUserUseCase {
         WeeklyLinkStats weekly = getWeeklyLinkStatsUseCase.getWeeklyStats(userId, LEGACY_ZONE);
         return new MyPage(
                 profile.nickname(),
-                profile.profileImageUrl() == null ? "" : profile.profileImageUrl(),
+                defaultImages.profileOr(profile.profileImageUrl()),
                 counts.all().total() - counts.all().unread(),
                 weekly.read(),
                 weekly.saved());

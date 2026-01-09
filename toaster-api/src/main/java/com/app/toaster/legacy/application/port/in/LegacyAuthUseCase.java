@@ -18,6 +18,12 @@ public interface LegacyAuthUseCase {
      */
     Tokens reissue(String refreshToken);
 
+    /**
+     * 구 iOS 앱의 공유 확장이 링크를 저장하기 전에 로그인 상태를 확인한다 (POST /auth/token/health, 헤더 token).
+     * 레거시 서버처럼 쓸 수 있으면 true 를 주고, 만료·위조·없음이면 401 (공유 확장은 "앱에서 로그인" 안내를 띄운다).
+     */
+    TokenHealth checkTokenHealth(String accessToken);
+
     void signOut(long userId, long deviceId);
 
     void withdraw(long userId);
@@ -25,12 +31,15 @@ public interface LegacyAuthUseCase {
     /**
      * @param isRegistered 이미 가입했던 사용자인지 (구 앱은 false 면 온보딩으로 보낸다)
      * @param fcmIsAllowed v2 는 아직 푸시를 보내지 않으므로 항상 false
-     * @param profile      프로필 이미지 URL. 없으면 빈 문자열 (구 앱이 null 을 받지 못한다)
+     * @param profile      프로필 이미지 URL. 없으면 기본 프로필(설정), 그것도 없으면 빈 문자열 (구 앱이 null 을 받지 못한다)
      */
     record SignIn(long userId, String accessToken, String refreshToken, String fcmToken,
                   boolean isRegistered, boolean fcmIsAllowed, String profile) {
     }
 
     record Tokens(String accessToken, String refreshToken) {
+    }
+
+    record TokenHealth(boolean tokenHealth) {
     }
 }

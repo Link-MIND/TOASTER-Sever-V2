@@ -17,6 +17,7 @@ import com.app.toaster.identity.domain.Platform;
 import com.app.toaster.identity.domain.SocialCredential;
 import com.app.toaster.identity.domain.SocialProvider;
 import com.app.toaster.legacy.application.port.in.LegacyAuthUseCase;
+import com.app.toaster.legacy.application.port.out.AccessTokenPort;
 import com.app.toaster.legacy.application.port.out.LegacyAccountPort;
 import com.app.toaster.legacy.application.port.out.LegacyTokenPort;
 import java.time.Clock;
@@ -48,16 +49,19 @@ class LegacyAuthService implements LegacyAuthUseCase {
     private final WithdrawUseCase withdrawUseCase;
     private final GetMyProfileUseCase getMyProfileUseCase;
     private final LegacyTokenPort legacyTokenPort;
+    private final AccessTokenPort accessTokenPort;
     private final LegacyAccountPort legacyAccountPort;
     private final TransactionTemplate transaction;
     private final Clock clock;
+    private final LegacyProperties.DefaultImages defaultImages;
     private final Map<String, Reissued> recentReissues = new ConcurrentHashMap<>();
 
     LegacyAuthService(SignInUseCase signInUseCase, SignInVerifiedUserUseCase signInVerifiedUserUseCase,
                       ReissueTokenUseCase reissueTokenUseCase, SignOutUseCase signOutUseCase,
                       WithdrawUseCase withdrawUseCase, GetMyProfileUseCase getMyProfileUseCase,
                       LegacyTokenPort legacyTokenPort, LegacyAccountPort legacyAccountPort,
-                      TransactionTemplate transaction, Clock clock) {
+                      TransactionTemplate transaction, Clock clock, LegacyProperties properties,
+                      AccessTokenPort accessTokenPort) {
         this.signInUseCase = signInUseCase;
         this.signInVerifiedUserUseCase = signInVerifiedUserUseCase;
         this.reissueTokenUseCase = reissueTokenUseCase;
@@ -68,6 +72,16 @@ class LegacyAuthService implements LegacyAuthUseCase {
         this.legacyAccountPort = legacyAccountPort;
         this.transaction = transaction;
         this.clock = clock;
+        this.defaultImages = properties.defaultImages();
+        this.accessTokenPort = accessTokenPort;
+    }
+
+    @Override
+    public TokenHealth checkTokenHealth(String accessToken) {
+        if (!accessTokenPort.isValid(accessToken)) {
+            throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+        }
+        return new TokenHealth(true);
     }
 
     @Override
@@ -81,7 +95,7 @@ class LegacyAuthService implements LegacyAuthUseCase {
                 provider, new SocialCredential.Token(socialToken.strip()), deviceKey(pushToken), Platform.ANDROID, pushToken));
         String profile = getMyProfileUseCase.getMyProfile(result.userId()).profileImageUrl();
         return new SignIn(result.userId(), result.tokens().accessToken(), result.tokens().refreshToken(),
-                pushToken == null ? "" : pushToken, !result.newUser(), false, profile == null ? "" : profile);
+                pushToken == null ? "" : pushToken, !result.newUser(), false, defaultImages.profileOr(profile));
     }
 
     @Override

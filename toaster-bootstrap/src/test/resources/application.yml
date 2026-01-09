@@ -41,3 +41,7 @@ toaster:
       title: 토스터가 웹으로 이사했어요
       image-url: https://toaster.test/moved.png
       link-url: https://toaster.test/moved
+    home-image-base-url: https://toaster.test/legacy
+    default-images:
+      thumbnail-url: https://toaster.test/basic-thumbnail.png
+      profile-url: https://toaster.test/basic-profile.png

@@ -2,6 +2,7 @@ package com.app.toaster.legacy.adapter.in.web;
 
 import static com.app.toaster.support.AuthRequests.signedIn;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -32,26 +33,36 @@ class LegacyNoticeControllerTest {
     @Test
     void recommendSiteCardMatchesOldAndroidDto() throws Exception {
         given(legacyNoticeUseCase.recommendSites()).willReturn(List.of(
-                new RecommendSite(9001L, "토스터가 웹으로 이사했어요", null, "https://toaster.app/moved.png", "https://toaster.app/moved")));
+                new RecommendSite(2L, "사이트", "DEVELOP", "https://toaster.app/legacy/a.png", "https://example.com/")));
 
         mvc.perform(get("/sites").with(signedIn()))
                 .andExpect(content().json("""
                         {"code":200,"message":"설정 페이지 조회 성공","data":[
-                          {"siteId":9001,"siteTitle":"토스터가 웹으로 이사했어요","siteSub":null,
-                           "siteImg":"https://toaster.app/moved.png","siteUrl":"https://toaster.app/moved"}]}
+                          {"siteId":2,"siteTitle":"사이트","siteSub":"DEVELOP",
+                           "siteImg":"https://toaster.app/legacy/a.png","siteUrl":"https://example.com/"}]}
                         """, JsonCompareMode.STRICT));
     }
 
     @Test
     void weekLinkCardMatchesOldAndroidDto() throws Exception {
-        given(legacyNoticeUseCase.weekLinks()).willReturn(List.of(
+        given(legacyNoticeUseCase.weekLinks(false)).willReturn(List.of(
                 new WeekLink(9001L, "토스터가 웹으로 이사했어요", null, "https://toaster.app/moved")));
 
-        mvc.perform(get("/toast/week").with(signedIn()))
+        mvc.perform(get("/toast/week").with(signedIn()).header("User-Agent", "okhttp/4.12.0"))
                 .andExpect(content().json("""
                         {"code":200,"message":"이주의 링크 조회 성공","data":[
                           {"linkId":9001,"linkTitle":"토스터가 웹으로 이사했어요","linkImg":null,"linkUrl":"https://toaster.app/moved"}]}
                         """, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void oldIosAppIsRecognizedByUserAgent() throws Exception {
+        given(legacyNoticeUseCase.weekLinks(true)).willReturn(List.of());
+
+        mvc.perform(get("/toast/week").with(signedIn())
+                        .header("User-Agent", "TOASTER-iOS/1.2.1 (TeamLinkMIND.TOASTER-iOS; build:1; iOS 18.6.0) Alamofire/5.10.2"))
+                .andExpect(content().json("{\"code\":200,\"message\":\"이주의 링크 조회 성공\",\"data\":[]}", JsonCompareMode.STRICT));
+        then(legacyNoticeUseCase).should().weekLinks(true);
     }
 
     @Test

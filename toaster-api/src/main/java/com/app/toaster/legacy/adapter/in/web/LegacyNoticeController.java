@@ -8,9 +8,11 @@ import com.app.toaster.legacy.application.port.in.LegacyNoticeUseCase.WeekLink;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -30,9 +32,13 @@ class LegacyNoticeController {
         return LegacyResponse.ok("설정 페이지 조회 성공", legacyNoticeUseCase.recommendSites());
     }
 
+    /**
+     * 구 iOS 앱은 {@code TOASTER-iOS/1.2.1 (TeamLinkMIND.TOASTER-iOS; ...) Alamofire/...}, 구 Android 앱은 OkHttp 기본값을 보낸다.
+     */
     @GetMapping("/toast/week")
-    LegacyResponse<List<WeekLink>> weekLinks() {
-        return LegacyResponse.ok("이주의 링크 조회 성공", legacyNoticeUseCase.weekLinks());
+    LegacyResponse<List<WeekLink>> weekLinks(@RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent) {
+        boolean iosApp = userAgent != null && userAgent.contains("TOASTER-iOS");
+        return LegacyResponse.ok("이주의 링크 조회 성공", legacyNoticeUseCase.weekLinks(iosApp));
     }
 
     @GetMapping("/api/v2/popup")

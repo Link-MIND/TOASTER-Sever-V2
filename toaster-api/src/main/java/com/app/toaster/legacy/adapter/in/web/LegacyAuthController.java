@@ -4,6 +4,7 @@ import com.app.toaster.common.web.AuthUser;
 import com.app.toaster.common.web.CurrentUser;
 import com.app.toaster.legacy.application.port.in.LegacyAuthUseCase;
 import com.app.toaster.legacy.application.port.in.LegacyAuthUseCase.SignIn;
+import com.app.toaster.legacy.application.port.in.LegacyAuthUseCase.TokenHealth;
 import com.app.toaster.legacy.application.port.in.LegacyAuthUseCase.Tokens;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 구 Android 앱의 인증. 레거시 리소스(auth) 단위로 한 컨트롤러에 모은다 (legacy 모듈만의 예외, CLAUDE.md 참고).
+ * 구 앱(Android·iOS)의 인증. 레거시 리소스(auth) 단위로 한 컨트롤러에 모은다 (legacy 모듈만의 예외, CLAUDE.md 참고).
  */
 @RestController
 class LegacyAuthController {
@@ -36,6 +37,14 @@ class LegacyAuthController {
     @PostMapping("/auth/token")
     LegacyResponse<Tokens> reissue(@RequestHeader(value = "refreshToken", required = false) String refreshToken) {
         return LegacyResponse.ok("토큰 재발급 성공", legacyAuthUseCase.reissue(refreshToken));
+    }
+
+    /**
+     * 구 iOS 앱의 공유 확장이 부른다. access token 을 accessToken 이 아니라 token 헤더에 담는다.
+     */
+    @PostMapping("/auth/token/health")
+    LegacyResponse<TokenHealth> tokenHealth(@RequestHeader(value = "token", required = false) String accessToken) {
+        return LegacyResponse.ok("토큰 헬스체크 성공", legacyAuthUseCase.checkTokenHealth(accessToken));
     }
 
     @PostMapping("/auth/sign-out")

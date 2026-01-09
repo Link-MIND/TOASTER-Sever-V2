@@ -35,8 +35,8 @@ class SecurityConfig {
             "/actuator/health"
     };
 
-    /** 구 Android 앱(legacy 모듈)의 로그인·재발급. 옛 경로라 /api/v1 아래가 아니다 */
-    private static final String[] LEGACY_PUBLIC_PATHS = {"/auth", "/auth/token"};
+    /** 구 앱(legacy 모듈)의 로그인·재발급·토큰 확인(iOS 공유 확장). 옛 경로라 /api/v1 아래가 아니다 */
+    private static final String[] LEGACY_PUBLIC_PATHS = {"/auth", "/auth/token", "/auth/token/health"};
 
     /** 구 앱은 토큰을 Authorization 이 아니라 이 헤더에 담는다 */
     static final String LEGACY_ACCESS_TOKEN_HEADER = "accessToken";

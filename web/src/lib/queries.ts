@@ -18,6 +18,7 @@ export const keys = {
   links: ["links"] as const,
   counts: ["counts"] as const,
   collections: ["collections"] as const,
+  collectionQuota: ["collections", "quota"] as const,
   shared: ["shared"] as const,
   sharedDetail: (id: number) => ["shared", id] as const,
   sharedItems: (id: number) => ["shared", id, "items"] as const,
@@ -78,6 +79,14 @@ export function useWeeklyStats() {
 
 export function useCounts() {
   return useQuery({ queryKey: keys.counts, queryFn: () => api.get<LinkCounts>("/api/v1/links/counts") });
+}
+
+/** 컬렉션 한도: 기본 10개, 앱에서 리워드 광고를 볼 때마다 +5, 최대 max. 웹에는 광고가 없다 */
+export function useCollectionQuota() {
+  return useQuery({
+    queryKey: keys.collectionQuota,
+    queryFn: () => api.get<{ used: number; limit: number; max: number }>("/api/v1/collections/quota"),
+  });
 }
 
 export function useCollections(sort: CollectionSort) {

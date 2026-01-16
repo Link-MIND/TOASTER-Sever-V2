@@ -1,13 +1,15 @@
 "use client";
 
+import { Logo } from "@/components/Logo";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { ConfirmDialog, PromptDialog } from "@/components/Dialog";
+import { ConfirmDialog, Dialog, PromptDialog } from "@/components/Dialog";
 import { useNotice } from "@/components/Notice";
 import { api } from "@/lib/api";
-import { keys, useCollections, useCounts, useSharedCollections } from "@/lib/queries";
+import { ApiError } from "@/lib/api";
+import { keys, useCollectionQuota, useCollections, useCounts, useSharedCollections } from "@/lib/queries";
 import type { Collection, CollectionSort } from "@/lib/types";
 
 const SORT_KEY = "toaster.collectionSort";
@@ -15,7 +17,7 @@ const SORT_KEY = "toaster.collectionSort";
 export function Sidebar({ open }: { open: boolean }) {
   return (
     <nav className={`sidebar${open ? " open" : ""}`}>
-      <Link href="/links" className="brand"><span className="brand-mark">🍞</span>Toaster</Link>
+      <Link href="/links" className="brand"><span className="brand-mark"><Logo size={28} /></span>Toaster</Link>
       <SidebarSearch />
       <Suspense>
         <SidebarNav />
@@ -68,6 +70,11 @@ function SidebarNav() {
     try { localStorage.setItem(SORT_KEY, next); } catch {}
   }
 
+  const quota = useCollectionQuota();
+  const atLimit = quota.data !== undefined && quota.data.used >= quota.data.limit;
+  const [limitOpen, setLimitOpen] = useState(false);
+
+  // keys.collections 가 quota 키의 앞부분이라 함께 새로 받는다
   const refresh = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: keys.collections }),
     queryClient.invalidateQueries({ queryKey: keys.counts }),
@@ -101,12 +108,19 @@ function SidebarNav() {
       <div className="nav-section">
         <div className="nav-title">
           컬렉션
+          {quota.data && (
+            <span title={`컬렉션 ${quota.data.used}개 / 최대 ${quota.data.limit}개`}
+              style={{ fontWeight: 500, letterSpacing: 0, color: atLimit ? "var(--danger)" : undefined }}>
+              {quota.data.used}/{quota.data.limit}
+            </span>
+          )}
           <span className="spacer" />
           <span className="seg">
             <button className={sort === "MANUAL" ? "on" : ""} onClick={() => changeSort("MANUAL")}>순서</button>
             <button className={sort === "RECENTLY_OPENED" ? "on" : ""} onClick={() => changeSort("RECENTLY_OPENED")}>최근</button>
           </span>
-          <button className="btn btn-ghost btn-sm btn-icon" aria-label="컬렉션 만들기" onClick={() => setCreating(true)}>＋</button>
+          <button className="btn btn-ghost btn-sm btn-icon" aria-label="컬렉션 만들기"
+            onClick={() => (atLimit ? setLimitOpen(true) : setCreating(true))}>＋</button>
         </div>
         {list.map((c, i) => {
           const count = countOf(c.id);
@@ -148,7 +162,21 @@ function SidebarNav() {
 
       <PromptDialog open={creating} title="새 컬렉션" placeholder="예: 읽을거리, 여행, 개발" maxLength={30}
         submitLabel="만들기" onClose={() => setCreating(false)}
-        onSubmit={(title) => notice.run(async () => { await api.post("/api/v1/collections", { title }); await refresh(); })} />
+        onSubmit={(title) => notice.run(async () => {
+          try {
+            await api.post("/api/v1/collections", { title });
+          } catch (e) {
+            // 서버 문구는 "광고를 보면…" 이라 웹에서는 웹용 안내를 띄운다
+            if (e instanceof ApiError && e.code === "COLLECTION_LIMIT_EXCEEDED") {
+              setLimitOpen(true);
+              await refresh();
+              return;
+            }
+            throw e;
+          }
+          await refresh();
+        })} />
+      <CollectionLimitDialog open={limitOpen} limit={quota.data?.limit} onClose={() => setLimitOpen(false)} />
       <PromptDialog open={renaming !== null} title="컬렉션 이름 바꾸기" initial={renaming?.title} maxLength={30}
         onClose={() => setRenaming(null)}
         onSubmit={(title) => notice.run(async () => {
@@ -215,5 +243,33 @@ function CollectionMenu(props: {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * 웹에는 광고가 없다(AdMob 은 앱 전용, 웹 리워드는 서버가 확인할 수 없음). 한도는 앱에서만 늘린다.
+ * 앱 안내는 리워드가 들어간 새 iOS 앱이 나와 NEXT_PUBLIC_APP_STORE_URL 이 채워졌을 때만 보인다.
+ */
+function CollectionLimitDialog({ open, limit, onClose }: { open: boolean; limit: number | undefined; onClose(): void }) {
+  const appStore = process.env.NEXT_PUBLIC_APP_STORE_URL;
+  return (
+    <Dialog open={open} onClose={onClose}>
+      <div className="dialog-body">
+        <h2 className="dialog-title">컬렉션을 더 만들 수 없어요</h2>
+        <p style={{ margin: 0 }}>
+          지금은 컬렉션을 {limit ?? "정해진"}개까지 만들 수 있어요. 안 쓰는 컬렉션을 지우면 다시 만들 수 있어요.
+          {" "}컬렉션을 지워도 담긴 링크는 미분류로 남아요.
+        </p>
+        {appStore && (
+          <p className="faint" style={{ margin: 0 }}>
+            토스터 iPhone 앱에서 광고를 한 번 보면 5개씩 더 만들 수 있어요. 늘어난 한도는 웹에도 그대로 적용돼요.
+          </p>
+        )}
+        <div className="dialog-actions">
+          {appStore && <a className="btn" href={appStore} target="_blank" rel="noopener noreferrer">App Store</a>}
+          <button className="btn btn-primary" onClick={onClose}>확인</button>
+        </div>
+      </div>
+    </Dialog>
   );
 }

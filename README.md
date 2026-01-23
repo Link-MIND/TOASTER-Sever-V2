@@ -15,4 +15,42 @@ docker compose up -d --build      # Postgres + 앱
 ./gradlew --no-build-cache --rerun-tasks clean test
 ```
 
-구조·규칙(모듈 경계, 헥사고날 패키지, 테스트 방식)은 `CLAUDE.md` 에 있다.
+## ERD
+
+PostgreSQL 표 20개. 모듈(최상위 패키지)마다 자기 표만 갖고, **모듈 사이에는 FK 없이 id 값으로만 참조한다** (점선).
+컬럼·키·인덱스까지 모두 보려면 [`docs/erd.md`](docs/erd.md).
+
+```mermaid
+erDiagram
+    users ||--o{ social_accounts : ""
+    users ||--o{ devices : ""
+    users ||--o{ sessions : ""
+    devices ||--o| sessions : ""
+
+    users ||..o{ links : "owner_id"
+    links ||--o{ link_collections : ""
+    collections ||..o{ link_collections : "collection_id"
+    users ||..o{ collections : "owner_id"
+    users ||..o| collection_slot_bonus : "owner_id"
+
+    users ||..o{ shared_members : "user_id"
+    shared_collections ||--o{ shared_members : ""
+    shared_collections ||--o{ shared_invites : ""
+    shared_collections ||--o{ shared_items : ""
+    shared_items ||--o{ shared_item_reads : ""
+    shared_items ||--o{ shared_item_alerts : ""
+    shared_items ||--o{ shared_item_reports : ""
+
+    users ||..o{ reward_tickets : "user_id"
+    shared_items |o..o{ reward_tickets : "item_id"
+    users ||..o{ legacy_user_map : "user_id"
+```
+
+| 모듈 | 표 |
+|---|---|
+| identity | `users` `social_accounts` `devices` `sessions` |
+| link | `links` `link_collections` `link_previews` |
+| collection | `collections` `collection_slot_bonus` |
+| share | `shared_collections` `shared_members` `shared_invites` `shared_items` `shared_item_reads` `shared_item_alerts` `shared_item_reports` |
+| reward | `reward_tickets` |
+| legacy | `legacy_user_map` `legacy_home_sites` `legacy_home_links` (구 앱 호환, 지원이 끝나면 삭제) |

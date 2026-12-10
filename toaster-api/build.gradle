@@ -14,6 +14,8 @@ dependencies {
     api 'org.springframework.modulith:spring-modulith-starter-core'
     api 'org.springframework.modulith:spring-modulith-events-api'
     implementation 'org.jsoup:jsoup:1.23.2'
+    // 링크 미리보기 수집: 연결되는 소켓의 IP 를 검사하려고 (SSRF 방지, GuardedSocketFactory). 2026-10 릴리스
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
     // FCM HTTP v1 의 OAuth 토큰 (서비스 계정). 2026-09-30 릴리스
     implementation 'com.google.auth:google-auth-library-oauth2-http:1.54.0'
 
@@ -23,4 +25,5 @@ dependencies {
 
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'com.squareup.okhttp3:mockwebserver3:5.5.1'
 }

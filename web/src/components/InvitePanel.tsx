@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useNotice } from "@/components/Notice";
 import { api } from "@/lib/api";
 import { KAKAO_JS_KEY, shareToKakao, xShareUrl } from "@/lib/social";
+import { expiryLabel } from "@/lib/time";
 import type { Invite, MemberRole, SharedCollectionDetail } from "@/lib/types";
 
 const KINDS: { role: Exclude<MemberRole, "OWNER">; title: string; hint: string }[] = [
@@ -50,6 +51,7 @@ function InviteRow(props: {
       {props.invite ? (
         <>
           <div className="invite-url">{props.invite.url}</div>
+          <div className="faint">{expiryLabel(props.invite.expiresAt)} · 계속 초대하려면 재발급하세요</div>
           <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
             <button className="btn btn-sm" onClick={() => notice.run(
               () => navigator.clipboard.writeText(props.invite!.url), "링크를 복사했어요")}>복사</button>

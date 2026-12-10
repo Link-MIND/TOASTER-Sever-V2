@@ -24,6 +24,7 @@ class SharedInviteJpaEntity {
     private MemberRole role;
     private Long createdBy;
     private Instant createdAt;
+    private Instant expiresAt;
     private Instant revokedAt;
 
     protected SharedInviteJpaEntity() {
@@ -37,11 +38,12 @@ class SharedInviteJpaEntity {
         entity.role = invite.role();
         entity.createdBy = invite.createdBy();
         entity.createdAt = invite.createdAt();
+        entity.expiresAt = invite.expiresAt();
         entity.revokedAt = invite.revokedAt();
         return entity;
     }
 
     Invite toDomain() {
-        return new Invite(id, collectionId, token, role, createdBy, createdAt, revokedAt);
+        return new Invite(id, collectionId, token, role, createdBy, createdAt, expiresAt, revokedAt);
     }
 }

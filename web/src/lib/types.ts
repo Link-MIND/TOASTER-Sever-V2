@@ -55,7 +55,8 @@ export type SharedCollection = {
 };
 
 export type Member = { userId: number; nickname: string | null; role: MemberRole; joinedAt: string };
-export type Invite = { id: number; role: MemberRole; url: string; createdAt: string };
+/** 초대 링크는 만든 지 7일 뒤(expiresAt) 만료된다. 만료된 링크는 서버가 목록에서 뺀다 */
+export type Invite = { id: number; role: MemberRole; url: string; createdAt: string; expiresAt: string };
 
 export type SharedCollectionDetail = {
   id: number;

@@ -150,6 +150,7 @@ erDiagram
         varchar(10) role
         bigint created_by "users.id"
         timestamptz created_at
+        timestamptz expires_at "만든 때 + 7일"
         timestamptz revoked_at "NULL"
     }
     shared_items {

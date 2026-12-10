@@ -33,10 +33,11 @@ final class ShareResponses {
         }
     }
 
-    record InviteResponse(long id, MemberRole role, String url, Instant createdAt) {
+    record InviteResponse(long id, MemberRole role, String url, Instant createdAt, Instant expiresAt) {
 
         static InviteResponse from(Invite invite, InviteUrls urls) {
-            return new InviteResponse(invite.id(), invite.role(), urls.of(invite.token()), invite.createdAt());
+            return new InviteResponse(invite.id(), invite.role(), urls.of(invite.token()), invite.createdAt(),
+                    invite.expiresAt());
         }
     }
 

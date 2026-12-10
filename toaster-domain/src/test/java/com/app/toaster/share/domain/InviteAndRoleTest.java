@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.app.toaster.common.error.BusinessException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -18,8 +19,18 @@ class InviteAndRoleTest {
         Invite b = Invite.issue(1L, MemberRole.EDITOR, 1L, NOW);
 
         assertThat(a.token()).hasSize(32).matches("[A-Za-z0-9_-]+").isNotEqualTo(b.token());
-        assertThat(a.isActive()).isTrue();
-        assertThat(a.revoke(NOW).isActive()).isFalse();
+        assertThat(a.isUsableAt(NOW)).isTrue();
+        assertThat(a.revoke(NOW).isUsableAt(NOW)).isFalse();
+    }
+
+    @Test
+    void inviteExpiresAfterTtl() {
+        Invite invite = Invite.issue(1L, MemberRole.VIEWER, 1L, NOW);
+
+        assertThat(invite.expiresAt()).isEqualTo(NOW.plus(Duration.ofDays(7)));
+        assertThat(invite.isUsableAt(invite.expiresAt().minusNanos(1000))).isTrue();
+        assertThat(invite.isUsableAt(invite.expiresAt())).isFalse();
+        assertThat(invite.isRevoked()).isFalse();   // 만료는 끈 것과 다르다 (기록은 그대로)
     }
 
     @Test

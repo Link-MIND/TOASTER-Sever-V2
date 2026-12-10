@@ -42,7 +42,8 @@ class GetSharedCollectionControllerTest {
     @Test
     void returnsMembersAndInviteUrls() throws Exception {
         var collection = new SharedCollection(5L, USER_ID, "여행", Fixtures.NOW, Fixtures.NOW, null);
-        var invite = new Invite(9L, 5L, "tok123", MemberRole.VIEWER, USER_ID, Fixtures.NOW, null);
+        var invite = new Invite(9L, 5L, "tok123", MemberRole.VIEWER, USER_ID, Fixtures.NOW,
+                Fixtures.NOW.plus(Invite.TTL), null);
         given(useCase.get(USER_ID, 5L)).willReturn(new SharedCollectionDetail(collection, MemberRole.OWNER,
                 List.of(new MemberView(USER_ID, "도리", MemberRole.OWNER, Fixtures.NOW)), List.of(invite)));
 

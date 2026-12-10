@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.app.toaster.support.IntegrationTestSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -79,7 +80,9 @@ class ShareFlowIntegrationTest extends IntegrationTestSupport {
         expect(get("/api/v1/invites/" + newEditorToken), null, null, 200);
         String detailForEditor = perform(get(BASE + "/" + collection), editor, null);
         assertThat(JsonPath.<List<Object>>read(detailForEditor, "$.invites")).isEmpty();
-        assertThat(JsonPath.<List<Object>>read(perform(get(BASE + "/" + collection), owner, null), "$.invites")).hasSize(2);
+        // 처음 만든 VIEWER 링크는 7일이 지나 만료 → 방장 화면에서도 빠진다
+        assertThat(JsonPath.<List<String>>read(perform(get(BASE + "/" + collection), owner, null), "$.invites[*].role"))
+                .containsExactly("EDITOR");
 
         // 방장 탈퇴 → 가장 먼저 참여한 editor 가 방장, owner 가 올린 토스트는 작성자 표시만 사라짐
         long editorId = userId(editor);
@@ -97,6 +100,31 @@ class ShareFlowIntegrationTest extends IntegrationTestSupport {
         noContent(delete(BASE + "/" + collection + "/members/me"), editor, null);
         expect(get(BASE + "/" + collection), editor, null, 404);
         expect(get("/api/v1/invites/" + newEditorToken), null, null, 404);
+    }
+
+    @Test
+    void inviteLinkExpiresAfterSevenDays() throws Exception {
+        String owner = access(signIn("expiry-owner", "ios", "IOS"));
+        String late = access(signIn("expiry-late", "android", "ANDROID"));
+        int collection = JsonPath.read(expect(post(BASE), owner, "{\"title\":\"만료\"}", 201), "$.id");
+        String created = expect(post(BASE + "/" + collection + "/invites"), owner, "{\"role\":\"EDITOR\"}", 201);
+        String url = JsonPath.read(created, "$.url");
+        String token = url.substring(url.lastIndexOf('/') + 1);
+        assertThat(Instant.parse(JsonPath.<String>read(created, "$.expiresAt")))
+                .isEqualTo(Instant.parse(JsonPath.<String>read(created, "$.createdAt")).plus(Duration.ofDays(7)));
+
+        clock.advance(Duration.ofDays(7).minusMinutes(1));
+        expect(get("/api/v1/invites/" + token), null, null, 200);
+
+        clock.advance(Duration.ofMinutes(1));   // 딱 7일: 만료
+        expect(get("/api/v1/invites/" + token), null, null, 404);
+        expect(post("/api/v1/invites/" + token + "/accept"), late, null, 404);
+        assertThat(JsonPath.<List<Object>>read(perform(get(BASE + "/" + collection), owner, null), "$.invites")).isEmpty();
+        expect(get(BASE + "/" + collection), late, null, 404);   // 참여되지 않았다
+
+        // 방장이 새로 만들면 다시 참여할 수 있다
+        perform(post("/api/v1/invites/" + inviteToken(owner, collection, "EDITOR") + "/accept"), late, null);
+        assertThat(myRole(late, collection)).isEqualTo("EDITOR");
     }
 
     @Test

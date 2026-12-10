@@ -57,3 +57,13 @@ export function hostOf(url: string): string {
     return url;
   }
 }
+
+/** 초대 링크 만료까지 남은 시간: "6일 뒤 만료" / "5시간 뒤 만료" / "곧 만료" / "만료됨" */
+export function expiryLabel(expiresAt: string, now: number = Date.now()): string {
+  const left = Date.parse(expiresAt) - now;
+  if (left <= 0) return "만료됨";
+  const hours = Math.floor(left / 3_600_000);
+  if (hours >= 24) return `${Math.floor(hours / 24)}일 뒤 만료`;
+  if (hours >= 1) return `${hours}시간 뒤 만료`;
+  return "곧 만료";
+}

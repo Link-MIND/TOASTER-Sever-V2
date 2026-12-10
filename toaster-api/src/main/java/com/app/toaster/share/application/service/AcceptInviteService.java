@@ -33,7 +33,8 @@ class AcceptInviteService implements AcceptInviteUseCase {
     @Override
     @Transactional
     public AcceptedInvite accept(long userId, String token) {
-        Invite invite = invitePort.findByToken(token).filter(Invite::isActive)
+        Instant now = Instant.now(clock);
+        Invite invite = invitePort.findByToken(token).filter(found -> found.isUsableAt(now))
                 .orElseThrow(() -> new BusinessException(ShareErrorCode.INVITE_NOT_FOUND));
         SharedCollection collection = collectionPort.findActive(invite.collectionId())
                 .orElseThrow(() -> new BusinessException(ShareErrorCode.INVITE_NOT_FOUND));
@@ -49,7 +50,7 @@ class AcceptInviteService implements AcceptInviteUseCase {
         if (memberPort.count(collection.id()) >= SharedCollection.MAX_MEMBERS) {
             throw new BusinessException(ShareErrorCode.MEMBER_LIMIT_EXCEEDED);
         }
-        Member joined = memberPort.save(Member.join(collection.id(), userId, invite.role(), Instant.now(clock)));
+        Member joined = memberPort.save(Member.join(collection.id(), userId, invite.role(), now));
         return new AcceptedInvite(collection.id(), joined.role());
     }
 }

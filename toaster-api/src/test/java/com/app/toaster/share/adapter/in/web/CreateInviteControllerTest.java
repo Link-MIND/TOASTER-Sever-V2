@@ -38,12 +38,14 @@ class CreateInviteControllerTest {
     @Test
     void returnsShareableUrl() throws Exception {
         given(useCase.create(USER_ID, 5L, MemberRole.EDITOR))
-                .willReturn(new Invite(9L, 5L, "tok123", MemberRole.EDITOR, USER_ID, Fixtures.NOW, null));
+                .willReturn(new Invite(9L, 5L, "tok123", MemberRole.EDITOR, USER_ID, Fixtures.NOW,
+                Fixtures.NOW.plus(Invite.TTL), null));
 
         mvc.perform(post("/api/v1/shared-collections/5/invites").with(signedIn()).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"EDITOR\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.url").value("https://toaster.test/i/tok123"))
-                .andExpect(jsonPath("$.role").value("EDITOR"));
+                .andExpect(jsonPath("$.role").value("EDITOR"))
+                .andExpect(jsonPath("$.expiresAt").value(Fixtures.NOW.plus(Invite.TTL).toString()));
     }
 
     @Test

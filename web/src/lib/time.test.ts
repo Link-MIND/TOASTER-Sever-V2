@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { burnState, hostOf, isWebUrl, relativeTime } from "./time.ts";
+import { burnState, expiryLabel, hostOf, isWebUrl, relativeTime } from "./time.ts";
 
 const NOW = Date.parse("2026-10-29T00:00:00Z");
 const at = (ms: number) => new Date(NOW + ms).toISOString();
@@ -41,4 +41,12 @@ test("only http(s) links are openable", () => {
   assert.equal(isWebUrl("JaVaScRiPt:alert(1)"), false);
   assert.equal(isWebUrl("data:text/html,<script>alert(1)</script>"), false);
   assert.equal(isWebUrl("not a url"), false);
+});
+
+test("invite expiry label", () => {
+  assert.equal(expiryLabel(at(7 * 24 * H), NOW), "7일 뒤 만료");
+  assert.equal(expiryLabel(at(24 * H + 1), NOW), "1일 뒤 만료");
+  assert.equal(expiryLabel(at(5 * H + 10), NOW), "5시간 뒤 만료");
+  assert.equal(expiryLabel(at(30 * 60_000), NOW), "곧 만료");
+  assert.equal(expiryLabel(at(0), NOW), "만료됨");
 });

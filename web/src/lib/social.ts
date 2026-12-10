@@ -1,3 +1,4 @@
+import { safeReturnPath } from "./returnTo.ts";
 import { loadScript } from "./script.ts";
 
 export const KAKAO_REST_API_KEY = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY ?? "";
@@ -31,15 +32,16 @@ export function kakaoLogoutUrl(): string | null {
 
 /** 로그인 후 돌아갈 곳 (예: 초대 페이지). 같은 사이트 경로만 허용한다. */
 export function rememberReturnTo(path: string | null) {
-  if (path && path.startsWith("/") && !path.startsWith("//")) {
-    sessionStorage.setItem(RETURN_KEY, path);
+  const safe = safeReturnPath(path);
+  if (safe) {
+    sessionStorage.setItem(RETURN_KEY, safe);
   }
 }
 
 export function consumeReturnTo(): string {
   const path = sessionStorage.getItem(RETURN_KEY);
   sessionStorage.removeItem(RETURN_KEY);
-  return path && path.startsWith("/") && !path.startsWith("//") ? path : "/links";
+  return safeReturnPath(path) ?? "/links";
 }
 
 /** 카카오 인가 페이지로 이동. 돌아오면 /auth/kakao/callback 이 code 를 서버에 넘긴다 (intent 에 따라 로그인 또는 연결). */

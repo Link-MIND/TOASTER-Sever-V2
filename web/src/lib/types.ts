@@ -1,0 +1,104 @@
+// Spring 서버 응답 모양 (toaster-v2 의 *Response record 와 1:1)
+
+export type Preview = {
+  title: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  siteName: string | null;
+  /** iframe 임베드 허용 여부. false 면 새 탭으로 연다 */
+  frameable: boolean;
+};
+
+export type Link = {
+  id: number;
+  url: string;
+  title: string;
+  read: boolean;
+  collectionIds: number[];
+  createdAt: string;
+  updatedAt: string;
+  preview: Preview | null;
+};
+
+export type LinkPage = { items: Link[]; nextCursor: number | null };
+
+/** 이번 주(기기 시간대의 월요일 0시부터) 저장한 수와 읽은 수 */
+export type WeeklyStats = { weekStart: string; saved: number; read: number };
+
+export type Count = { total: number; unread: number };
+export type LinkCounts = {
+  all: Count;
+  unassigned: Count;
+  collections: { collectionId: number; count: Count }[];
+};
+
+export type Collection = {
+  id: number;
+  title: string;
+  sortOrder: number;
+  lastOpenedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type CollectionSort = "MANUAL" | "RECENTLY_OPENED";
+
+export type MemberRole = "OWNER" | "EDITOR" | "VIEWER";
+
+export type SharedCollection = {
+  id: number;
+  title: string;
+  ownerId: number;
+  myRole: MemberRole;
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Member = { userId: number; nickname: string | null; role: MemberRole; joinedAt: string };
+export type Invite = { id: number; role: MemberRole; url: string; createdAt: string };
+
+export type SharedCollectionDetail = {
+  id: number;
+  title: string;
+  ownerId: number;
+  myRole: MemberRole;
+  members: Member[];
+  invites: Invite[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SharedItem = {
+  id: number;
+  url: string;
+  title: string;
+  addedBy: { userId: number; nickname: string | null } | null;
+  addedAt: string;
+  /** 이 시각까지 올린 사람 외에 아무도 안 읽으면 탄다 */
+  burnsAt: string;
+  /** 누군가 읽어서 영구히 지켜진 토스트 */
+  saved: boolean;
+  burnt: boolean;
+  readCount: number;
+  readByMe: boolean;
+  preview: Preview | null;
+};
+export type SharedItemPage = { items: SharedItem[]; nextCursor: number | null };
+
+export type InvitePreview = {
+  collectionTitle: string;
+  ownerNickname: string | null;
+  memberCount: number;
+  itemCount: number;
+  role: MemberRole;
+};
+
+export type MyProfile = {
+  userId: number;
+  nickname: string;
+  profileImageUrl: string | null;
+  providers: ("KAKAO" | "APPLE")[];
+};
+
+/** RFC 9457 ProblemDetail + 서버 에러 코드 */
+export type Problem = { status: number; detail?: string; code?: string };

@@ -1,0 +1,47 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:toaster;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  flyway:
+    locations: classpath:db/migration,classpath:db/vendor/{vendor}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+toaster:
+  jwt:
+    secret: test-secret-test-secret-test-secret-0123456789
+    access-token-ttl: 30m
+    refresh-token-ttl: 30d
+  social:
+    apple:
+      client-ids: com.app.toaster
+    kakao:
+      rest-api-key: test-kakao-key
+      client-secret: test-kakao-secret
+      redirect-uris: https://toaster.test/auth/kakao/callback
+  web:
+    allowed-origins: https://toaster.test
+    secure-cookie: true
+  share:
+    invite-base-url: https://toaster.test/i/
+    alerts:
+      enabled: false   # 테스트는 유스케이스를 직접 부른다
+  retention:
+    enabled: false     # 테스트는 유스케이스를 직접 부른다
+  legacy:
+    android-jwt-secret: legacy-android-test-secret-0123456789-abcdefghij
+    notice:
+      title: 토스터가 웹으로 이사했어요
+      image-url: https://toaster.test/moved.png
+      link-url: https://toaster.test/moved
+    home-image-base-url: https://toaster.test/legacy
+    default-images:
+      thumbnail-url: https://toaster.test/basic-thumbnail.png
+      profile-url: https://toaster.test/basic-profile.png

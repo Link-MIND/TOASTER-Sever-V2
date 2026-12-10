@@ -1,0 +1,74 @@
+package com.app.toaster.identity.application.service;
+
+import com.app.toaster.common.error.BusinessException;
+import com.app.toaster.identity.application.port.in.LinkSocialAccountUseCase;
+import com.app.toaster.identity.application.port.in.MyProfile;
+import com.app.toaster.identity.application.port.out.SocialAccountPort;
+import com.app.toaster.identity.application.port.out.UserPort;
+import com.app.toaster.identity.application.port.out.VerifySocialIdentityPort;
+import com.app.toaster.identity.domain.IdentityErrorCode;
+import com.app.toaster.identity.domain.SocialAccount;
+import com.app.toaster.identity.domain.SocialCredential;
+import com.app.toaster.identity.domain.SocialIdentity;
+import com.app.toaster.identity.domain.SocialProvider;
+import com.app.toaster.identity.domain.User;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class LinkSocialAccountService implements LinkSocialAccountUseCase {
+
+    private final VerifySocialIdentityPort verifySocialIdentityPort;
+    private final UserPort userPort;
+    private final SocialAccountPort socialAccountPort;
+    private final Clock clock;
+
+    LinkSocialAccountService(VerifySocialIdentityPort verifySocialIdentityPort, UserPort userPort,
+                             SocialAccountPort socialAccountPort, Clock clock) {
+        this.verifySocialIdentityPort = verifySocialIdentityPort;
+        this.userPort = userPort;
+        this.socialAccountPort = socialAccountPort;
+        this.clock = clock;
+    }
+
+    @Override
+    @Transactional
+    public MyProfile link(long userId, SocialProvider provider, SocialCredential credential) {
+        User user = userPort.findById(userId)
+                .orElseThrow(() -> new BusinessException(IdentityErrorCode.USER_NOT_FOUND));
+        SocialIdentity identity = verifySocialIdentityPort.verify(provider, credential);
+        List<SocialAccount> linked = socialAccountPort.findAllByUserId(userId);
+
+        var owner = socialAccountPort.findByProviderAndSubject(identity.provider(), identity.subject());
+        if (owner.isPresent()) {
+            if (owner.get().userId() != userId) {
+                throw new BusinessException(IdentityErrorCode.SOCIAL_ACCOUNT_IN_USE);
+            }
+            return profile(user, linked);
+        }
+        if (linked.stream().anyMatch(account -> account.provider() == identity.provider())) {
+            throw new BusinessException(IdentityErrorCode.PROVIDER_ALREADY_LINKED);
+        }
+
+        boolean wasGuest = linked.isEmpty();
+        SocialAccount added = socialAccountPort.save(SocialAccount.link(userId, identity, clock.instant()));
+        if (wasGuest) {
+            user = userPort.save(user.renamedTo(identity.nickname()));
+        }
+        return profile(user, append(linked, added));
+    }
+
+    private static List<SocialAccount> append(List<SocialAccount> linked, SocialAccount added) {
+        var all = new ArrayList<>(linked);
+        all.add(added);
+        return all;
+    }
+
+    private static MyProfile profile(User user, List<SocialAccount> accounts) {
+        return new MyProfile(user.id(), user.nickname(), user.profileImageUrl(),
+                accounts.stream().map(SocialAccount::provider).toList());
+    }
+}

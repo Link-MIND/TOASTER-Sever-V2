@@ -1,7 +1,8 @@
 rootProject.name = 'TOASTER-SERVER-V2'
 
-include 'toaster-api'
-include 'toaster-batch'
-include 'toaster-domain'
-include 'toaster-common'
-include 'toaster-bootstrap'
+// 의존 방향: bootstrap → batch → api → domain → common
+include 'toaster-common'     // 순수 Java 공유 커널 (에러, URL, 해시, 동기화 커서)
+include 'toaster-domain'     // 각 바운디드 컨텍스트의 domain 과 모듈 공개 API·이벤트 (프레임워크 무의존)
+include 'toaster-api'        // 유스케이스 + 어댑터 (웹, 영속성, 외부 연동), Spring 웹·보안 설정
+include 'toaster-batch'      // 스케줄러 (탈 토스트 알림, 데이터 정리)
+include 'toaster-bootstrap'  // Spring Boot 앱, 설정·Flyway, 통합 테스트

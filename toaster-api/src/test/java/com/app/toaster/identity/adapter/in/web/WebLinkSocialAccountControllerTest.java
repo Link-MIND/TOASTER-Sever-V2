@@ -35,7 +35,7 @@ class WebLinkSocialAccountControllerTest {
     void kakaoAuthorizationCode() throws Exception {
         SocialCredential code = new SocialCredential.AuthorizationCode("code-1", REDIRECT);
         given(linkSocialAccountUseCase.link(USER_ID, SocialProvider.KAKAO, code))
-                .willReturn(new MyProfile(USER_ID, "카카오닉", null, List.of(SocialProvider.KAKAO)));
+                .willReturn(new MyProfile(USER_ID, "카카오닉", null, null, List.of(SocialProvider.KAKAO)));
 
         mvc.perform(post("/api/v1/auth/web/link").with(signedIn()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"provider\":\"KAKAO\",\"code\":\"code-1\",\"redirectUri\":\"" + REDIRECT + "\"}"))
@@ -46,7 +46,7 @@ class WebLinkSocialAccountControllerTest {
     @Test
     void appleIdToken() throws Exception {
         given(linkSocialAccountUseCase.link(USER_ID, SocialProvider.APPLE, new SocialCredential.Token("id-token")))
-                .willReturn(new MyProfile(USER_ID, "게스트", null, List.of(SocialProvider.APPLE)));
+                .willReturn(new MyProfile(USER_ID, "게스트", null, null, List.of(SocialProvider.APPLE)));
 
         mvc.perform(post("/api/v1/auth/web/link").with(signedIn()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"provider\":\"APPLE\",\"idToken\":\"id-token\"}"))

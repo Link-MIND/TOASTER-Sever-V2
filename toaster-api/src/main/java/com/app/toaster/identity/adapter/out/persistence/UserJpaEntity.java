@@ -1,5 +1,6 @@
 package com.app.toaster.identity.adapter.out.persistence;
 
+import com.app.toaster.identity.domain.Avatar;
 import com.app.toaster.identity.domain.User;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -16,7 +17,8 @@ class UserJpaEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String nickname;
-    private String profileImageUrl;
+    /** Avatar 의 key. users.profile_image_url 컬럼은 더 쓰지 않는다 (V11) */
+    private String avatar;
     private Instant createdAt;
 
     protected UserJpaEntity() {
@@ -26,12 +28,13 @@ class UserJpaEntity {
         UserJpaEntity entity = new UserJpaEntity();
         entity.id = user.id();
         entity.nickname = user.nickname();
-        entity.profileImageUrl = user.profileImageUrl();
+        entity.avatar = user.avatar() == null ? null : user.avatar().key();
         entity.createdAt = user.createdAt();
         return entity;
     }
 
     User toDomain() {
-        return new User(id, nickname, profileImageUrl, createdAt);
+        // 모르는 key(지운 아바타 등)는 고르지 않은 것으로 본다
+        return new User(id, nickname, Avatar.fromKey(avatar).orElse(null), createdAt);
     }
 }

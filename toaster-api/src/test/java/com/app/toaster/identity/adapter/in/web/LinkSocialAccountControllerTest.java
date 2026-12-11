@@ -36,13 +36,13 @@ class LinkSocialAccountControllerTest {
     @Test
     void linksWithSocialTokenAndReturnsProfile() throws Exception {
         given(linkSocialAccountUseCase.link(USER_ID, SocialProvider.KAKAO, new SocialCredential.Token("kakao-token")))
-                .willReturn(new MyProfile(USER_ID, "카카오닉", null, List.of(SocialProvider.KAKAO)));
+                .willReturn(new MyProfile(USER_ID, "카카오닉", null, null, List.of(SocialProvider.KAKAO)));
 
         mvc.perform(post("/api/v1/auth/link").with(signedIn()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"provider\":\"KAKAO\",\"socialToken\":\"kakao-token\"}"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
-                        {"userId":1,"nickname":"카카오닉","profileImageUrl":null,"providers":["KAKAO"]}
+                        {"userId":1,"nickname":"카카오닉","profileImageUrl":null,"avatar":null,"providers":["KAKAO"]}
                         """, JsonCompareMode.STRICT));
     }
 

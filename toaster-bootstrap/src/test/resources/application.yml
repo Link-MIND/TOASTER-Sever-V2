@@ -19,6 +19,9 @@ toaster:
     secret: test-secret-test-secret-test-secret-0123456789
     access-token-ttl: 30m
     refresh-token-ttl: 30d
+  identity:
+    profile:
+      avatar-base-url: https://toaster.test/avatars
   social:
     apple:
       client-ids: com.app.toaster

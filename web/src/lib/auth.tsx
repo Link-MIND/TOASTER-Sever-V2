@@ -17,6 +17,10 @@ type AuthContextValue = {
   /** 지금 계정에 소셜 계정 연결 (409 SOCIAL_ACCOUNT_IN_USE = 이미 다른 토스터 계정) */
   linkKakaoCode(code: string, redirectUri: string): Promise<void>;
   linkApple(idToken: string): Promise<void>;
+  /** 마이페이지: 1~10자 (400 INVALID_NICKNAME) */
+  changeNickname(nickname: string): Promise<void>;
+  /** 마이페이지: 기본 아바타 key, null 이면 기본(닉네임 첫 글자)으로 */
+  changeAvatar(avatar: string | null): Promise<void>;
   signInWithKakaoCode(code: string, redirectUri: string): Promise<void>;
   signInWithApple(idToken: string): Promise<void>;
   signOut(): Promise<void>;
@@ -75,6 +79,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       startAsGuest,
       linkKakaoCode: (code, redirectUri) => link({ provider: "KAKAO", code, redirectUri }),
       linkApple: (idToken) => link({ provider: "APPLE", idToken }),
+      async changeNickname(nickname) {
+        setMe(await api.patch<MyProfile>("/api/v1/users/me/nickname", { nickname }));
+      },
+      async changeAvatar(avatar) {
+        setMe(await api.patch<MyProfile>("/api/v1/users/me/avatar", { avatar }));
+      },
       signInWithKakaoCode: (code, redirectUri) => signIn({ provider: "KAKAO", code, redirectUri }),
       signInWithApple: (idToken) => signIn({ provider: "APPLE", idToken }),
       async signOut() {

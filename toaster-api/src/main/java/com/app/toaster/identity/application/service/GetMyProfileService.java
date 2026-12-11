@@ -16,10 +16,12 @@ class GetMyProfileService implements GetMyProfileUseCase {
 
     private final UserPort userPort;
     private final SocialAccountPort socialAccountPort;
+    private final ProfileAssembler assembler;
 
-    GetMyProfileService(UserPort userPort, SocialAccountPort socialAccountPort) {
+    GetMyProfileService(UserPort userPort, SocialAccountPort socialAccountPort, ProfileAssembler assembler) {
         this.userPort = userPort;
         this.socialAccountPort = socialAccountPort;
+        this.assembler = assembler;
     }
 
     @Override
@@ -30,6 +32,6 @@ class GetMyProfileService implements GetMyProfileUseCase {
         var providers = socialAccountPort.findAllByUserId(userId).stream()
                 .map(SocialAccount::provider)
                 .toList();
-        return new MyProfile(user.id(), user.nickname(), user.profileImageUrl(), providers);
+        return assembler.profile(user, providers);
     }
 }

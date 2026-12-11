@@ -24,13 +24,15 @@ class LinkSocialAccountService implements LinkSocialAccountUseCase {
     private final VerifySocialIdentityPort verifySocialIdentityPort;
     private final UserPort userPort;
     private final SocialAccountPort socialAccountPort;
+    private final ProfileAssembler assembler;
     private final Clock clock;
 
     LinkSocialAccountService(VerifySocialIdentityPort verifySocialIdentityPort, UserPort userPort,
-                             SocialAccountPort socialAccountPort, Clock clock) {
+                             SocialAccountPort socialAccountPort, ProfileAssembler assembler, Clock clock) {
         this.verifySocialIdentityPort = verifySocialIdentityPort;
         this.userPort = userPort;
         this.socialAccountPort = socialAccountPort;
+        this.assembler = assembler;
         this.clock = clock;
     }
 
@@ -53,9 +55,9 @@ class LinkSocialAccountService implements LinkSocialAccountUseCase {
             throw new BusinessException(IdentityErrorCode.PROVIDER_ALREADY_LINKED);
         }
 
-        boolean wasGuest = linked.isEmpty();
         SocialAccount added = socialAccountPort.save(SocialAccount.link(userId, identity, clock.instant()));
-        if (wasGuest) {
+        // 게스트로 시작해 닉네임을 직접 바꾸지 않았을 때만 소셜 닉네임으로 (마이페이지에서 정한 이름은 지키기)
+        if (linked.isEmpty() && user.hasGuestNickname()) {
             user = userPort.save(user.renamedTo(identity.nickname()));
         }
         return profile(user, append(linked, added));
@@ -67,8 +69,7 @@ class LinkSocialAccountService implements LinkSocialAccountUseCase {
         return all;
     }
 
-    private static MyProfile profile(User user, List<SocialAccount> accounts) {
-        return new MyProfile(user.id(), user.nickname(), user.profileImageUrl(),
-                accounts.stream().map(SocialAccount::provider).toList());
+    private MyProfile profile(User user, List<SocialAccount> accounts) {
+        return assembler.profile(user, accounts.stream().map(SocialAccount::provider).toList());
     }
 }

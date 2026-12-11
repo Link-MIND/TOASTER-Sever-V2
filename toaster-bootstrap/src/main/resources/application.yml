@@ -44,6 +44,10 @@ toaster:
     secret: ${JWT_SECRET}
     access-token-ttl: 30m
     refresh-token-ttl: 30d
+  identity:
+    profile:
+      # 기본 아바타 이미지가 있는 웹 주소 (웹 public/avatars/). 뒤에 {key}.png 를 붙인다. 비우면 profileImageUrl 이 null
+      avatar-base-url: ${AVATAR_BASE_URL:https://toasting.site/avatars/}
   social:
     apple:
       # iOS/macOS 번들 ID + 웹용 Services ID 를 콤마로

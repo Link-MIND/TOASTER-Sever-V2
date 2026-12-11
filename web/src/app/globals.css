@@ -236,6 +236,11 @@ dialog.dialog::backdrop { background: rgb(20 10 0 / 40%); }
 .panel h3 { margin: 0; font-size: 15px; }
 .member { display: flex; align-items: center; gap: 10px; }
 .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--butter-soft); color: var(--crust); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex: none; }
+.avatar-img { object-fit: cover; background: none; }
+.avatar-picker { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.avatar-option { padding: 3px; border-radius: 50%; border: 2px solid transparent; background: none; cursor: pointer; }
+.avatar-option.selected { border-color: var(--crust); }
+.avatar-option:focus-visible { outline: 2px solid var(--crust); outline-offset: 2px; }
 .invite-url { font-size: 12.5px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); word-break: break-all; color: var(--text-2); }
 .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .sc-card { padding: 16px; display: flex; flex-direction: column; gap: 6px; transition: transform .1s; }

@@ -41,7 +41,7 @@ class GetMyProfileControllerTest {
     @Test
     void returnsProfile() throws Exception {
         given(getMyProfileUseCase.getMyProfile(USER_ID))
-                .willReturn(new MyProfile(USER_ID, "도리", null, List.of(SocialProvider.KAKAO)));
+                .willReturn(new MyProfile(USER_ID, "도리", null, null, List.of(SocialProvider.KAKAO)));
 
         mvc.perform(get("/api/v1/users/me").with(signedIn()))
                 .andExpect(status().isOk())

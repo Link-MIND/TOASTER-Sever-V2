@@ -3,6 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/Dialog";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
+import { ProfileEditDialog } from "@/components/ProfileEditDialog";
 import { useNotice } from "@/components/Notice";
 import { useAuth } from "@/lib/auth";
 import { APPLE_SERVICES_ID, KAKAO_REST_API_KEY, appleIdToken, kakaoLogoutUrl, startKakaoLogin } from "@/lib/social";
@@ -16,12 +18,13 @@ export default function MePage() {
 }
 
 function Me() {
-  const { me, isGuest, signOut, withdraw, linkApple } = useAuth();
+  const { me, isGuest, signOut, withdraw, linkApple, changeNickname, changeAvatar } = useAuth();
   const router = useRouter();
   const notice = useNotice();
   const linked = useSearchParams().get("linked");
   const [confirm, setConfirm] = useState(false);
   const [confirmGuestSignOut, setConfirmGuestSignOut] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     if (linked) {
@@ -64,13 +67,14 @@ function Me() {
       )}
       <section className="card panel" style={{ maxWidth: 520 }}>
         <div className="member">
-          <div className="avatar" style={{ width: 48, height: 48, fontSize: 20 }}>{me.nickname.slice(0, 1)}</div>
-          <div>
+          <ProfileAvatar nickname={me.nickname} imageUrl={me.profileImageUrl} size={48} />
+          <div style={{ flex: 1, minWidth: 0 }}>
             <strong style={{ fontSize: 17 }}>{me.nickname}</strong>
             <div className="faint">
               {isGuest ? "게스트" : `${me.providers.map((p) => (p === "KAKAO" ? "카카오" : "Apple")).join(" · ")} 계정`}
             </div>
           </div>
+          <button className="btn btn-ghost" onClick={() => setEditing(true)}>프로필 수정</button>
         </div>
         <div className="row" style={{ marginTop: 8 }}>
           <button className="btn" onClick={() => (isGuest ? setConfirmGuestSignOut(true) : void logout())}>로그아웃</button>
@@ -78,6 +82,15 @@ function Me() {
           <button className="btn btn-ghost btn-danger" onClick={() => setConfirm(true)}>회원 탈퇴</button>
         </div>
       </section>
+      <ProfileEditDialog open={editing} me={me} onClose={() => setEditing(false)}
+        onSave={async (nickname, avatar) => {
+          const saved = await notice.run(async () => {
+            if (nickname !== null) await changeNickname(nickname);
+            if (avatar !== undefined) await changeAvatar(avatar);
+            return true;
+          }, "프로필을 바꿨어요.");
+          if (!saved) throw new Error("not saved");   // 대화상자를 닫지 않는다
+        }} />
       <ConfirmDialog open={confirmGuestSignOut} title="게스트로 로그아웃할까요?" danger confirmLabel="로그아웃"
         onClose={() => setConfirmGuestSignOut(false)}
         message="게스트는 로그아웃하면 다시 들어올 수 없어요. 저장한 링크와 컬렉션도 하루 뒤 지워져요. 남기려면 먼저 계정을 연결하세요."

@@ -97,9 +97,17 @@ export type InvitePreview = {
 export type MyProfile = {
   userId: number;
   nickname: string;
+  /** 고른 아바타 이미지. 고르지 않았으면 null → 닉네임 첫 글자 */
   profileImageUrl: string | null;
+  /** 고른 아바타 key (예: "crust") */
+  avatar: string | null;
   providers: ("KAKAO" | "APPLE")[];
 };
+
+export type AvatarOption = { key: string; imageUrl: string | null };
+
+/** 서버 User.MAX_CHOSEN_NICKNAME_LENGTH 와 같게 (글자 수, 이모지도 한 글자) */
+export const MAX_NICKNAME_LENGTH = 10;
 
 /** RFC 9457 ProblemDetail + 서버 에러 코드 */
 export type Problem = { status: number; detail?: string; code?: string };

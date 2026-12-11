@@ -14,6 +14,8 @@ interface LinkJpaRepository extends JpaRepository<LinkJpaEntity, Long>, JpaSpeci
 
     Optional<LinkJpaEntity> findByIdAndOwnerIdAndDeletedAtIsNull(Long id, Long ownerId);
 
+    List<LinkJpaEntity> findAllByOwnerIdAndIdInAndDeletedAtIsNull(Long ownerId, Collection<Long> ids);
+
     Optional<LinkJpaEntity> findByOwnerIdAndActiveUrlHash(Long ownerId, String activeUrlHash);
 
     @Query("""

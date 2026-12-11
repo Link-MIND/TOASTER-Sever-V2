@@ -6,6 +6,7 @@ import com.app.toaster.link.application.port.in.GetLinksUseCase.CollectionFilter
 import com.app.toaster.link.application.port.in.GetWeeklyLinkStatsUseCase.SavedAndRead;
 import com.app.toaster.link.domain.Link;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,9 @@ public interface LinkPort {
     Optional<Link> findActive(long ownerId, long linkId);
 
     Optional<Link> findActiveByUrlHash(long ownerId, String urlHash);
+
+    /** ids 중 ownerId 의 지워지지 않은 링크 (컬렉션 소속 포함) */
+    List<Link> findActiveByIds(long ownerId, Collection<Long> ids);
 
     List<Link> findActivePage(long ownerId, Long cursor, int size, Boolean read, CollectionFilter collection);
 

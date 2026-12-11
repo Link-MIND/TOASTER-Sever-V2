@@ -15,6 +15,7 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -41,6 +42,11 @@ class LinkPersistenceAdapter implements LinkPort {
     @Override
     public Optional<Link> findActive(long ownerId, long linkId) {
         return repository.findByIdAndOwnerIdAndDeletedAtIsNull(linkId, ownerId).map(this::toDomain);
+    }
+
+    @Override
+    public List<Link> findActiveByIds(long ownerId, Collection<Long> ids) {
+        return toDomain(repository.findAllByOwnerIdAndIdInAndDeletedAtIsNull(ownerId, ids));
     }
 
     @Override

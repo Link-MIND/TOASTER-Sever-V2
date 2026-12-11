@@ -15,7 +15,8 @@ public enum ShareErrorCode implements ErrorCode {
     MEMBER_LIMIT_EXCEEDED(409, "공용 컬렉션 멤버는 100명까지입니다."),
     ITEM_LIMIT_EXCEEDED(400, "공용 컬렉션에는 링크를 5000개까지 담을 수 있습니다."),
     SOCIAL_ACCOUNT_REQUIRED(403, "로그인 없이 시작한 계정은 카카오나 Apple 계정을 연결한 뒤에 할 수 있어요."),
-    CANNOT_REPORT_OWN_ITEM(400, "내가 올린 링크는 신고할 수 없어요. 지우기를 눌러 주세요.");
+    CANNOT_REPORT_OWN_ITEM(400, "내가 올린 링크는 신고할 수 없어요. 지우기를 눌러 주세요."),
+    IMPORT_LIMIT_EXCEEDED(429, "공용 컬렉션에는 한 시간에 링크를 30개까지 넣을 수 있어요. 개수를 줄이거나 잠시 뒤 다시 해 주세요.");
 
     private final int status;
     private final String message;

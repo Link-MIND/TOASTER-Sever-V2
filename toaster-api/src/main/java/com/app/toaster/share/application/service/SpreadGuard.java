@@ -42,6 +42,31 @@ class SpreadGuard {
     /** 게스트가 아니고, 이번 한 시간 동안 올린 링크가 한도 안이어야 한다 */
     void acquireItemAdd(long userId) {
         requireSocialAccount(userId);
+        if (counter(userId).incrementAndGet() > MAX_ITEMS_PER_HOUR) {
+            throw new BusinessException(CommonErrorCode.TOO_MANY_REQUESTS);
+        }
+    }
+
+    /**
+     * 여러 개를 한 번에 (내 링크 넣기). 이번 한 시간에 남은 수보다 많으면 하나도 세지 않고
+     * 429 IMPORT_LIMIT_EXCEEDED 에 남은 수(remaining)를 실어 거절한다.
+     */
+    void acquireItemAdds(long userId, int count) {
+        requireSocialAccount(userId);
+        AtomicInteger counter = counter(userId);
+        while (true) {
+            int used = counter.get();
+            if (used + count > MAX_ITEMS_PER_HOUR) {
+                throw new BusinessException(ShareErrorCode.IMPORT_LIMIT_EXCEEDED,
+                        Map.of("remaining", Math.max(0, MAX_ITEMS_PER_HOUR - used)));
+            }
+            if (counter.compareAndSet(used, used + count)) {
+                return;
+            }
+        }
+    }
+
+    private AtomicInteger counter(long userId) {
         long hour = clock.millis() / 3_600_000L;
         if (hour != window) {
             synchronized (this) {
@@ -54,8 +79,6 @@ class SpreadGuard {
         if (added.size() > MAX_TRACKED) {
             added.clear();
         }
-        if (added.computeIfAbsent(userId, id -> new AtomicInteger()).incrementAndGet() > MAX_ITEMS_PER_HOUR) {
-            throw new BusinessException(CommonErrorCode.TOO_MANY_REQUESTS);
-        }
+        return added.computeIfAbsent(userId, id -> new AtomicInteger());
     }
 }

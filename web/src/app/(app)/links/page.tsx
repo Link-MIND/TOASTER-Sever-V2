@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { ImportToSharedDialog } from "@/components/ImportToSharedDialog";
 import { LinkCard } from "@/components/LinkCard";
 import { useNotice } from "@/components/Notice";
 import { Reader, type ReadingTarget } from "@/components/Reader";
@@ -33,6 +34,7 @@ function Links() {
   const links = useLinks(scope, read);
   const queryClient = useQueryClient();
   const [reading, setReading] = useState<ReadingTarget | null>(null);
+  const [importing, setImporting] = useState(false);
   const collectionId = scope.kind === "collection" ? scope.id : null;
 
   // "최근 열어본 순" 정렬을 위해 컬렉션을 열었다고 알린다
@@ -65,6 +67,9 @@ function Links() {
       <div className="page-head">
         <h1 className="page-title">{title}</h1>
         <span className="spacer" />
+        {collectionId !== null && items.length > 0 && (
+          <button className="btn" onClick={() => setImporting(true)}>공용 컬렉션에 넣기</button>
+        )}
         <span className="seg">
           {(["all", "unread", "read"] as const).map((r) => (
             <button key={r} className={read === r ? "on" : ""} onClick={() => setRead(r)}>
@@ -96,6 +101,9 @@ function Links() {
         </div>
       )}
       <Reader target={reading} onClose={() => setReading(null)} />
+      {collectionId !== null && (
+        <ImportToSharedDialog open={importing} collectionId={collectionId} collectionTitle={title} onClose={() => setImporting(false)} />
+      )}
     </>
   );
 }

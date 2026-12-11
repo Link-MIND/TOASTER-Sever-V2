@@ -29,7 +29,9 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     ProblemDetail handleBusiness(BusinessException e) {
-        return problem(e.errorCode());
+        ProblemDetail detail = problem(e.errorCode());
+        e.properties().forEach(detail::setProperty);
+        return detail;
     }
 
     @ExceptionHandler({

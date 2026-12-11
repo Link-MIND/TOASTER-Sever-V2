@@ -3,11 +3,14 @@ import type { Problem } from "./types.ts";
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | undefined;
+  /** 에러 응답 전체 (예: IMPORT_LIMIT_EXCEEDED 의 remaining) */
+  readonly problem: Record<string, unknown>;
 
-  constructor(status: number, code: string | undefined, message: string) {
+  constructor(status: number, code: string | undefined, message: string, problem: Record<string, unknown> = {}) {
     super(message);
     this.status = status;
     this.code = code;
+    this.problem = problem;
   }
 }
 
@@ -78,7 +81,7 @@ export function createApiClient(fetchImpl: typeof fetch = (...args) => fetch(...
     }
     if (!res.ok) {
       const problem = (await res.json().catch(() => ({ status: res.status }))) as Problem;
-      throw new ApiError(res.status, problem.code, problem.detail ?? `요청에 실패했어요 (${res.status})`);
+      throw new ApiError(res.status, problem.code, problem.detail ?? `요청에 실패했어요 (${res.status})`, problem);
     }
     if (res.status === 204) {
       return undefined as T;

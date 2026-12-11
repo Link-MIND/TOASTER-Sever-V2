@@ -44,6 +44,11 @@ export type CollectionSort = "MANUAL" | "RECENTLY_OPENED";
 
 export type MemberRole = "OWNER" | "EDITOR" | "VIEWER";
 
+/** POST /shared-collections/{id}/items/import 결과 */
+export type ImportResult = { added: number; rekindled: number; unchanged: number; skipped: number };
+/** 한 번에(그리고 한 시간에) 공용 컬렉션에 넣을 수 있는 링크 수. 서버 SpreadGuard 와 같게 */
+export const MAX_IMPORT_LINKS = 30;
+
 export type SharedCollection = {
   id: number;
   title: string;
@@ -110,4 +115,4 @@ export type AvatarOption = { key: string; imageUrl: string | null };
 export const MAX_NICKNAME_LENGTH = 10;
 
 /** RFC 9457 ProblemDetail + 서버 에러 코드 */
-export type Problem = { status: number; detail?: string; code?: string };
+export type Problem = { status: number; detail?: string; code?: string; [key: string]: unknown };
